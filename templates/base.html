@@ -203,11 +203,11 @@
 
                 <div class="relative flex items-center bg-surface-container-lowest px-2.5 py-1 rounded-lg shadow-sm border border-outline-variant/30">
                     <span class="material-symbols-outlined text-primary text-base mr-1.5">language</span>
-                    <select class="bg-transparent font-label-md text-label-md text-on-surface uppercase tracking-wide focus:outline-none cursor-pointer pr-1">
+                    <select id="language-selector" onchange="window.setAppLanguage(this.value)" class="bg-transparent font-label-md text-label-md text-on-surface uppercase tracking-wide focus:outline-none cursor-pointer pr-1">
                         <option value="en" selected>English (EN)</option>
+                        <option value="te">Telugu (TE)</option>
                         <option value="hi">Hindi (HI)</option>
                         <option value="ta">Tamil (TA)</option>
-                        <option value="te">Telugu (TE)</option>
                     </select>
                 </div>
 
@@ -361,6 +361,7 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
     <!-- Core App JS -->
+    <script src="/static/js/i18n.js"></script>
     <script src="/static/js/app.js"></script>
     <script src="/static/js/map.js"></script>
     <script src="/static/js/driver_beacon.js"></script>
