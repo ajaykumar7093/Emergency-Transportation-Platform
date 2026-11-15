@@ -1,58 +1,82 @@
 {% extends "base.html" %}
 
-{% block title %}Fleet Registry - CAD Rescue{% endblock %}
+{% block title %}Fleet Registry — Rajya Raksha CAD-OS{% endblock %}
 
 {% block content %}
-<div class="row align-items-center mb-4">
-    <div class="col">
-        <h4 class="fw-bold mb-1">Emergency Vehicle Fleet Registry</h4>
-        <p class="text-muted small mb-0">Total active registered emergency vehicles: {{ vehicles | length }}</p>
-    </div>
-</div>
+{% set active_page = "provider-fleet" %}
 
-<div class="card border shadow-sm">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-custom table-hover mb-0">
+<div class="px-gutter-desktop py-space-md space-y-space-md max-w-[1920px] mx-auto select-none">
+    <div class="w-full bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex items-center justify-between">
+        <div class="flex items-center gap-space-md">
+            <div class="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-md">
+                <span class="material-symbols-outlined text-2xl">local_shipping</span>
+            </div>
+            <div>
+                <h1 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">
+                    Emergency Fleet Registry
+                </h1>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">
+                    Total active registered emergency vehicles: {{ vehicles | length }}
+                </p>
+            </div>
+        </div>
+        <a href="/provider/dashboard" class="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold shadow transition-all flex items-center gap-1">
+            <span class="material-symbols-outlined text-base">dashboard</span>
+            <span>Provider Fleet Console</span>
+        </a>
+    </div>
+
+    <!-- Fleet Registry Table -->
+    <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left font-body-sm">
                 <thead>
-                    <tr>
-                        <th>Registration Plate</th>
-                        <th>Type Classification</th>
-                        <th>Make & Model</th>
-                        <th>Capacity</th>
-                        <th>Provider Organization</th>
-                        <th>Operational Status</th>
-                        <th>Availability</th>
-                        <th>Driver Assignment</th>
+                    <tr class="border-b border-outline-variant/20 text-on-surface-variant font-label-sm uppercase">
+                        <th class="py-2.5 px-3">Registration Plate</th>
+                        <th class="py-2.5 px-3">Type</th>
+                        <th class="py-2.5 px-3">Make &amp; Model</th>
+                        <th class="py-2.5 px-3">Capacity</th>
+                        <th class="py-2.5 px-3">Provider Organization</th>
+                        <th class="py-2.5 px-3">Operational</th>
+                        <th class="py-2.5 px-3">Availability</th>
+                        <th class="py-2.5 px-3">Assigned Driver</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-outline-variant/10">
                     {% for v in vehicles %}
-                    <tr>
-                        <td class="fw-bold font-monospace text-primary">{{ v.registration_number }}</td>
-                        <td><span class="badge bg-secondary">{{ v.vehicle_type.code }}</span> {{ v.vehicle_type.name }}</td>
-                        <td>{{ v.make }} {{ v.model }} ({{ v.year }})</td>
-                        <td>{{ v.passenger_capacity }} Patient(s)</td>
-                        <td>{{ v.provider.organization_name }}</td>
-                        <td>
-                            <span class="badge {% if v.operational_status == 'ACTIVE' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                    <tr class="hover:bg-surface-container-low transition-colors">
+                        <td class="py-3 px-3 font-mono font-bold text-primary">{{ v.registration_number }}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm font-bold">
+                                {{ v.vehicle_type.code }}
+                            </span>
+                            <span class="text-xs text-on-surface-variant ml-1">{{ v.vehicle_type.name }}</span>
+                        </td>
+                        <td class="py-3 px-3 font-medium">{{ v.make }} {{ v.model }} ({{ v.year }})</td>
+                        <td class="py-3 px-3 text-on-surface-variant">{{ v.passenger_capacity }} Patient(s)</td>
+                        <td class="py-3 px-3">{{ v.provider.organization_name if v.provider else 'Apex EMS' }}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded font-label-sm text-label-sm font-bold {% if v.operational_status == 'ACTIVE' %}bg-primary-fixed text-on-primary-fixed{% else %}bg-secondary-fixed text-on-secondary-fixed{% endif %}">
                                 {{ v.operational_status }}
                             </span>
                         </td>
-                        <td>
-                            <span class="badge 
-                                {% if v.availability_status == 'AVAILABLE' %}badge-status-available
-                                {% elif v.availability_status in ['ASSIGNED', 'EN_ROUTE'] %}badge-status-assigned
-                                {% else %}badge-status-offline{% endif %}">
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded font-label-sm text-label-sm font-bold {% if v.availability_status == 'AVAILABLE' %}bg-primary text-on-primary{% elif v.availability_status in ['ASSIGNED', 'EN_ROUTE'] %}bg-secondary text-on-secondary{% else %}bg-surface-container-high text-on-surface-variant{% endif %}">
                                 {{ v.availability_status }}
                             </span>
                         </td>
-                        <td>
+                        <td class="py-3 px-3">
                             {% if v.current_driver and v.current_driver.user %}
-                                <i class="bi bi-person me-1"></i> {{ v.current_driver.user.full_name }}
+                                <span class="font-medium text-on-surface">{{ v.current_driver.user.full_name }}</span>
                             {% else %}
-                                <span class="text-muted small fst-italic">None</span>
+                                <span class="text-on-surface-variant text-xs italic">Unassigned</span>
                             {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="py-8 text-center text-on-surface-variant">
+                            No emergency vehicles registered in the platform registry.
                         </td>
                     </tr>
                     {% endfor %}

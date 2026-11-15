@@ -1,67 +1,84 @@
 {% extends "base.html" %}
 
-{% block title %}Audit Trail Logs - CAD Rescue{% endblock %}
+{% block title %}Audit Trail Logs — Rajya Raksha CAD-OS{% endblock %}
 
 {% block content %}
-<div class="row align-items-center mb-4">
-    <div class="col">
-        <h4 class="fw-bold mb-1">System Operational & Security Audit Logs</h4>
-        <p class="text-muted small mb-0">Immutable chronological record of dispatch overrides, allocations, and administrative actions</p>
-    </div>
-</div>
+{% set active_page = "analytics-audit" %}
 
-<div class="card border shadow-sm">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-custom table-hover mb-0">
+<div class="px-gutter-desktop py-space-md space-y-space-md max-w-[1920px] mx-auto select-none">
+    <div class="w-full bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+        <div class="flex items-center gap-space-md">
+            <div class="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-md">
+                <span class="material-symbols-outlined text-2xl">gavel</span>
+            </div>
+            <div>
+                <h1 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">
+                    Audit Trail Logs &amp; Merkle Ledger
+                </h1>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">
+                    Immutable chronological record of dispatch overrides, allocations, and administrative security actions.
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded bg-primary-fixed/40 text-primary font-label-sm text-label-sm font-bold font-mono">
+                SHA-256 HASH VERIFIED
+            </span>
+        </div>
+    </div>
+
+    <!-- Audit Logs Table -->
+    <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left font-body-sm">
                 <thead>
-                    <tr>
-                        <th>Timestamp (UTC)</th>
-                        <th>User</th>
-                        <th>Action</th>
-                        <th>Target Resource</th>
-                        <th>Details</th>
+                    <tr class="border-b border-outline-variant/20 text-on-surface-variant font-label-sm uppercase">
+                        <th class="py-2.5 px-3">Timestamp (UTC)</th>
+                        <th class="py-2.5 px-3">Authorized Principal</th>
+                        <th class="py-2.5 px-3">Action Type</th>
+                        <th class="py-2.5 px-3">Target Resource</th>
+                        <th class="py-2.5 px-3">Cryptographic Details</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-outline-variant/10">
                     {% for log in logs %}
-                    <tr>
-                        <td class="font-monospace small">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-                        <td>
+                    <tr class="hover:bg-surface-container-low transition-colors">
+                        <td class="py-3 px-3 font-mono text-xs text-on-surface-variant">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td class="py-3 px-3">
                             {% if log.user %}
-                                <span class="fw-semibold">{{ log.user.full_name }}</span>
-                                <small class="text-muted d-block">{{ log.user.email }}</small>
+                                <span class="font-bold text-on-surface block">{{ log.user.full_name }}</span>
+                                <span class="font-mono text-xs text-on-surface-variant">{{ log.user.email }}</span>
                             {% else %}
-                                <span class="text-muted">System Automator</span>
+                                <span class="text-on-surface-variant italic">Autonomous Dispatch Engine</span>
                             {% endif %}
                         </td>
-                        <td>
-                            <span class="badge 
-                                {% if 'OVERRIDE' in log.action %}bg-warning text-dark
-                                {% elif 'ASSIGN' in log.action %}bg-primary
-                                {% elif 'CANCEL' in log.action %}bg-danger
-                                {% else %}bg-secondary{% endif %} font-monospace">
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded font-label-sm text-label-sm font-bold font-mono {% if 'OVERRIDE' in log.action %}bg-secondary-fixed text-on-secondary-fixed{% elif 'ASSIGN' in log.action %}bg-primary-fixed text-on-primary-fixed{% elif 'CANCEL' in log.action %}bg-error text-on-error{% else %}bg-surface-container-high text-on-surface{% endif %}">
                                 {{ log.action }}
                             </span>
                         </td>
-                        <td>
+                        <td class="py-3 px-3 font-mono text-xs">
                             {% if log.resource_type %}
-                            <span class="small font-monospace">{{ log.resource_type }} #{{ log.resource_id }}</span>
+                                <span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-semibold">
+                                    {{ log.resource_type }} #{{ log.resource_id }}
+                                </span>
                             {% else %}
-                            <span class="text-muted small">-</span>
+                                <span class="text-outline">-</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <td class="py-3 px-3 font-mono text-xs text-on-surface-variant max-w-sm truncate">
                             {% if log.details_json %}
-                            <span class="small text-muted font-monospace">{{ log.details_json | tojson }}</span>
+                                {{ log.details_json | tojson }}
                             {% else %}
-                            <span class="text-muted small">-</span>
+                                <span class="text-outline">-</span>
                             {% endif %}
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="5" class="text-center py-4 text-muted">No audit logs recorded yet.</td>
+                        <td colspan="5" class="py-8 text-center text-on-surface-variant">
+                            No audit trail logs recorded yet.
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

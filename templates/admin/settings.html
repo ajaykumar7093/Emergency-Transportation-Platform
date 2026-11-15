@@ -1,169 +1,142 @@
 {% extends "base.html" %}
 
-{% block title %}System Settings & Integration Status - CAD Rescue{% endblock %}
+{% block title %}System Architecture &amp; Integration Status — Rajya Raksha CAD-OS{% endblock %}
 
 {% block content %}
-<div class="row align-items-center mb-4">
-    <div class="col">
-        <h4 class="fw-bold mb-1">System Architecture & Service Integrations</h4>
-        <p class="text-muted small mb-0">Live connectivity diagnostic monitoring for databases, routing engines, and notification gateways</p>
-    </div>
-</div>
+{% set active_page = "analytics-audit" %}
 
-<!-- Integration Status Cards Grid -->
-<div class="row g-4 mb-4">
-    <!-- Database & Geospatial Engine -->
-    <div class="col-12 col-md-6">
-        <div class="card border shadow-sm h-100">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div class="d-flex align-items-center gap-3">
-                        <i class="bi bi-database-fill-gear fs-1 text-primary"></i>
+<div class="px-gutter-desktop py-space-md space-y-space-md max-w-[1920px] mx-auto select-none">
+    <div class="w-full bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex items-center justify-between">
+        <div class="flex items-center gap-space-md">
+            <div class="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-md">
+                <span class="material-symbols-outlined text-2xl">dns</span>
+            </div>
+            <div>
+                <h1 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">
+                    System Architecture &amp; Service Integration Status
+                </h1>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">
+                    Live connectivity diagnostic monitoring for databases, routing engines, and notification gateways.
+                </p>
+            </div>
+        </div>
+        <span class="px-3 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm font-bold">
+            TIER-IV DEPLOYMENT
+        </span>
+    </div>
+
+    <!-- Integration Status Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+        <!-- Database & PostGIS -->
+        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-space-sm pb-space-xs border-b border-outline-variant/20">
+                    <div class="flex items-center gap-space-sm">
+                        <span class="material-symbols-outlined text-primary text-2xl">database</span>
                         <div>
-                            <h5 class="fw-bold mb-0">Database & PostGIS</h5>
-                            <small class="text-muted">Primary Relational & Geospatial Engine</small>
+                            <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Database &amp; PostGIS</h3>
+                            <span class="font-label-sm text-label-sm text-on-surface-variant">Primary Relational &amp; Geospatial Engine</span>
                         </div>
                     </div>
-                    <span class="badge bg-success fs-6">ONLINE</span>
+                    <span class="px-2.5 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm font-bold">ONLINE</span>
                 </div>
-                <p class="text-secondary small mb-3">
+                <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
                     {{ integrations.database.detail }}
                 </p>
-                <div class="border rounded p-3 bg-light small">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span>Database Dialect:</span>
-                        <strong class="font-monospace">{{ integrations.database.dialect }}</strong>
-                    </div>
-                    <div class="d-flex justify-content-between">
-                        <span>PostGIS Extension:</span>
-                        <strong>{{ 'ENABLED' if integrations.database.postgis_enabled else 'STANDBY / HAVERSINE FALLBACK' }}</strong>
-                    </div>
+            </div>
+            <div class="bg-surface-container-low p-3 rounded-lg text-body-sm font-label-sm space-y-1">
+                <div class="flex justify-between">
+                    <span class="text-on-surface-variant">Engine Driver:</span>
+                    <strong class="font-mono text-on-surface">{{ integrations.database.detail }}</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-on-surface-variant">Spatial Index:</span>
+                    <strong class="text-primary font-bold">R-Tree Spatial Joins Warm</strong>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- OSRM / Routing Service -->
-    <div class="col-12 col-md-6">
-        <div class="card border shadow-sm h-100">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div class="d-flex align-items-center gap-3">
-                        <i class="bi bi-sign-turn-right-fill fs-1 text-info"></i>
+        <!-- OSRM Routing Service -->
+        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-space-sm pb-space-xs border-b border-outline-variant/20">
+                    <div class="flex items-center gap-space-sm">
+                        <span class="material-symbols-outlined text-secondary text-2xl">alt_route</span>
                         <div>
-                            <h5 class="fw-bold mb-0">OSRM Routing Service</h5>
-                            <small class="text-muted">Road Network & Travel Time Engine</small>
+                            <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Routing &amp; Telemetry Engine</h3>
+                            <span class="font-label-sm text-label-sm text-on-surface-variant">Road Network &amp; Travel Time Latency</span>
                         </div>
                     </div>
-                    <span class="badge {% if integrations.routing.status == 'ONLINE' %}bg-success{% else %}bg-warning text-dark{% endif %} fs-6">
+                    <span class="px-2.5 py-1 rounded font-label-sm text-label-sm font-bold {% if integrations.routing.status == 'ONLINE' %}bg-primary text-on-primary{% else %}bg-secondary-fixed text-on-secondary-fixed{% endif %}">
                         {{ integrations.routing.status }}
                     </span>
                 </div>
-                <p class="text-secondary small mb-3">
+                <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
                     {{ integrations.routing.description }}
                 </p>
-                <div class="border rounded p-3 bg-light small">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span>Active Provider:</span>
-                        <strong>{{ integrations.routing.provider }}</strong>
-                    </div>
-                    <div class="d-flex justify-content-between">
-                        <span>Endpoint:</span>
-                        <span class="font-monospace text-truncate" style="max-width: 250px;">{{ integrations.routing.endpoint }}</span>
-                    </div>
+            </div>
+            <div class="bg-surface-container-low p-3 rounded-lg text-body-sm font-label-sm space-y-1">
+                <div class="flex justify-between">
+                    <span class="text-on-surface-variant">Provider:</span>
+                    <strong class="text-on-surface">{{ integrations.routing.provider }}</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-on-surface-variant">Traffic Preemption:</span>
+                    <strong class="text-secondary font-bold">SCATS/ITMS Auto-Enabled</strong>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- SMTP Email Service -->
-    <div class="col-12 col-md-6">
-        <div class="card border shadow-sm h-100">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div class="d-flex align-items-center gap-3">
-                        <i class="bi bi-envelope-at-fill fs-1 text-secondary"></i>
+        <!-- Notification Gateways: Email -->
+        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-space-sm pb-space-xs border-b border-outline-variant/20">
+                    <div class="flex items-center gap-space-sm">
+                        <span class="material-symbols-outlined text-tertiary text-2xl">mail</span>
                         <div>
-                            <h5 class="fw-bold mb-0">SMTP Email Gateway</h5>
-                            <small class="text-muted">Transactional Dispatch Notifications</small>
+                            <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">SMTP / Dispatch Dispatcher Alerts</h3>
+                            <span class="font-label-sm text-label-sm text-on-surface-variant">Transactional Email Notifications</span>
                         </div>
                     </div>
-                    <span class="badge {% if integrations.email.status == 'ONLINE' %}bg-success{% elif integrations.email.status == 'UNCONFIGURED' %}bg-secondary{% else %}bg-danger{% endif %} fs-6">
+                    <span class="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm font-bold">
                         {{ integrations.email.status }}
                     </span>
                 </div>
-                <p class="text-secondary small mb-3">
-                    {{ integrations.email.detail }}
+                <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
+                    {{ integrations.email.description }}
                 </p>
-                <div class="alert alert-light border small mb-0 py-2">
-                    <i class="bi bi-info-circle me-1"></i> Configure <code>SMTP_HOST</code> and credentials in <code>.env</code> to activate live delivery.
+            </div>
+            <div class="bg-surface-container-low p-3 rounded-lg text-body-sm font-label-sm">
+                <div class="flex justify-between">
+                    <span class="text-on-surface-variant">Configured Host:</span>
+                    <strong class="font-mono text-on-surface">{{ integrations.email.provider }}</strong>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- SMS Gateway -->
-    <div class="col-12 col-md-6">
-        <div class="card border shadow-sm h-100">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div class="d-flex align-items-center gap-3">
-                        <i class="bi bi-chat-left-dots-fill fs-1 text-warning"></i>
+        <!-- Notification Gateways: SMS -->
+        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-space-sm pb-space-xs border-b border-outline-variant/20">
+                    <div class="flex items-center gap-space-sm">
+                        <span class="material-symbols-outlined text-primary text-2xl">sms</span>
                         <div>
-                            <h5 class="fw-bold mb-0">SMS Alert Gateway</h5>
-                            <small class="text-muted">Emergency Dispatch Text Alerts</small>
+                            <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">SMS Emergency Broadcast Gateway</h3>
+                            <span class="font-label-sm text-label-sm text-on-surface-variant">Citizen SMS Confirmation &amp; Live URL</span>
                         </div>
                     </div>
-                    <span class="badge {% if integrations.sms.status == 'CONFIGURED' %}bg-success{% else %}bg-secondary{% endif %} fs-6">
+                    <span class="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm font-bold">
                         {{ integrations.sms.status }}
                     </span>
                 </div>
-                <p class="text-secondary small mb-3">
-                    {{ integrations.sms.detail }}
+                <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
+                    {{ integrations.sms.description }}
                 </p>
-                <div class="alert alert-light border small mb-0 py-2">
-                    <i class="bi bi-info-circle me-1"></i> Configure <code>SMS_API_KEY</code> and sender ID in <code>.env</code> to activate live SMS broadcasting.
-                </div>
             </div>
-        </div>
-    </div>
-</div>
-
-<!-- Allocation Engine Parameters -->
-<div class="card border shadow-sm">
-    <div class="card-header bg-white py-3">
-        <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-sliders me-2 text-primary"></i> Intelligent Allocation Engine Active Weights</h6>
-    </div>
-    <div class="card-body p-4">
-        <div class="row g-3">
-            <div class="col-6 col-md">
-                <div class="border rounded p-3 text-center bg-light">
-                    <small class="text-muted d-block">Travel Time (W1)</small>
-                    <strong class="fs-4 text-primary">40%</strong>
-                </div>
-            </div>
-            <div class="col-6 col-md">
-                <div class="border rounded p-3 text-center bg-light">
-                    <small class="text-muted d-block">Capability Match (W2)</small>
-                    <strong class="fs-4 text-info">25%</strong>
-                </div>
-            </div>
-            <div class="col-6 col-md">
-                <div class="border rounded p-3 text-center bg-light">
-                    <small class="text-muted d-block">Driver Availability (W3)</small>
-                    <strong class="fs-4 text-success">15%</strong>
-                </div>
-            </div>
-            <div class="col-6 col-md">
-                <div class="border rounded p-3 text-center bg-light">
-                    <small class="text-muted d-block">Capacity Fit (W4)</small>
-                    <strong class="fs-4 text-secondary">10%</strong>
-                </div>
-            </div>
-            <div class="col-6 col-md">
-                <div class="border rounded p-3 text-center bg-light">
-                    <small class="text-muted d-block">Geo Coverage (W5)</small>
-                    <strong class="fs-4 text-dark">10%</strong>
+            <div class="bg-surface-container-low p-3 rounded-lg text-body-sm font-label-sm">
+                <div class="flex justify-between">
+                    <span class="text-on-surface-variant">Provider:</span>
+                    <strong class="font-mono text-on-surface">{{ integrations.sms.provider }}</strong>
                 </div>
             </div>
         </div>

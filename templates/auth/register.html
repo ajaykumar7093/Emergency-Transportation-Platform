@@ -1,85 +1,99 @@
 {% extends "base.html" %}
 
-{% block title %}Create Account - Emergency Transportation Platform{% endblock %}
+{% block title %}Create Account — Rajya Raksha CAD-OS{% endblock %}
 
 {% block auth_content %}
-<div class="container my-5">
-    <div class="row justify-content-center">
-        <div class="col-12 col-md-8 col-lg-6">
-            <div class="card shadow-sm border-0 rounded-3">
-                <div class="card-body p-4 p-md-5">
-                    <div class="text-center mb-4">
-                        <h4 class="fw-bold mb-1">Create an Account</h4>
-                        <p class="text-muted small">Register as an Emergency Requester or Vehicle Fleet Provider</p>
-                    </div>
+{% set active_page = "command-gateway" %}
 
-                    {% if error %}
-                    <div class="alert alert-danger py-2 small mb-3">
-                        <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}
-                    </div>
-                    {% endif %}
+<div class="flex flex-col items-center justify-center min-h-[80vh] px-4 py-8 relative z-10">
+    <div class="max-w-xl w-full bg-surface-container-lowest rounded-2xl shadow-xl p-space-xl border border-outline-variant/30 relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-tertiary to-secondary-container"></div>
 
-                    <form action="/register" method="POST">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="text-center mb-space-lg">
+            <div class="w-12 h-12 rounded-xl bg-primary-fixed/50 flex items-center justify-center text-primary mx-auto mb-space-xs shadow-sm">
+                <span class="material-symbols-outlined text-2xl">person_add</span>
+            </div>
+            <h2 class="font-headline-lg text-headline-lg font-bold text-on-surface">Create an Account</h2>
+            <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Register as an Emergency Requester or Vehicle Fleet Provider</p>
+        </div>
 
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold text-secondary">Account Role</label>
-                            <select name="role" id="role-select" class="form-select" onchange="toggleProviderFields(this.value)">
-                                <option value="user" selected>Emergency User / Citizen</option>
-                                <option value="provider">Ambulance & Vehicle Provider</option>
-                            </select>
-                        </div>
+        {% if error %}
+        <div class="mb-space-md p-3 rounded-lg bg-error-container text-on-error-container text-body-sm font-semibold flex items-center gap-2">
+            <span class="material-symbols-outlined text-error text-xl">error</span>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
 
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold text-secondary">Full Name</label>
-                                <input type="text" name="full_name" class="form-control" placeholder="John Doe" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold text-secondary">Phone Number</label>
-                                <input type="tel" name="phone_number" class="form-control" placeholder="+91 9876543210" required>
-                            </div>
-                        </div>
+        <form action="/register" method="POST" class="space-y-space-md">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold text-secondary">Email Address</label>
-                            <input type="email" name="email" class="form-control" placeholder="name@example.com" required>
-                        </div>
+            <div>
+                <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Account Role</label>
+                <select name="role" id="role-select" onchange="toggleProviderFields(this.value)"
+                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none">
+                    <option value="user" selected>Emergency User / Citizen Requester</option>
+                    <option value="provider">Ambulance &amp; Vehicle Provider</option>
+                </select>
+            </div>
 
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold text-secondary">Password</label>
-                            <input type="password" name="password" class="form-control" placeholder="At least 6 characters" required minlength="6">
-                        </div>
-
-                        <!-- Provider Specific Section -->
-                        <div id="provider-fields" class="border-top pt-3 mt-3 d-none">
-                            <h6 class="fw-bold text-dark small mb-3"><i class="bi bi-building me-1"></i> Fleet Organization Details</h6>
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold text-secondary">Organization Name</label>
-                                <input type="text" name="organization_name" class="form-control" placeholder="Apex Life Care EMS">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold text-secondary">Operating License Number</label>
-                                <input type="text" name="license_number" class="form-control" placeholder="LIC-EMS-2024-998">
-                            </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <label class="form-label small fw-semibold text-secondary">Address / Base Location</label>
-                            <input type="text" name="address" class="form-control" placeholder="Street, City, Postal Code">
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
-                            <i class="bi bi-person-check me-1"></i> Complete Registration
-                        </button>
-                    </form>
-
-                    <div class="text-center mt-4">
-                        <span class="text-muted small">Already registered?</span>
-                        <a href="/login" class="small fw-semibold text-primary ms-1">Sign In</a>
-                    </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+                <div>
+                    <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Full Name</label>
+                    <input type="text" name="full_name" required placeholder="Dr. Rajesh Varma"
+                        class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+                </div>
+                <div>
+                    <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Phone Number</label>
+                    <input type="tel" name="phone_number" required placeholder="+91 9876543210"
+                        class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
                 </div>
             </div>
+
+            <div>
+                <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Email Address</label>
+                <input type="email" name="email" required placeholder="rajesh@mohfw.gov.in"
+                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+            </div>
+
+            <div>
+                <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Password</label>
+                <input type="password" name="password" required minlength="6" placeholder="At least 6 characters"
+                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+            </div>
+
+            <!-- Provider Specific Section -->
+            <div id="provider-fields" class="pt-space-md border-t border-outline-variant/30 space-y-space-md hidden">
+                <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm uppercase font-bold">
+                    <span class="material-symbols-outlined text-base">corporate_fare</span>
+                    <span>Fleet Organization Credentials</span>
+                </div>
+                <div>
+                    <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Organization Name</label>
+                    <input type="text" name="organization_name" placeholder="Apex Life Care EMS Services"
+                        class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+                </div>
+                <div>
+                    <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Operating License Number</label>
+                    <input type="text" name="license_number" placeholder="LIC-EMS-2025-DEL-09"
+                        class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+                </div>
+            </div>
+
+            <div>
+                <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Address / Operational Base</label>
+                <input type="text" name="address" placeholder="Sector 12, Dwarka, New Delhi"
+                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+            </div>
+
+            <button type="submit" class="w-full py-3 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-xl">how_to_reg</span>
+                <span>Complete Registration</span>
+            </button>
+        </form>
+
+        <div class="text-center mt-space-md pt-space-sm border-t border-outline-variant/20">
+            <span class="font-body-sm text-body-sm text-on-surface-variant">Already registered with CAD-OS?</span>
+            <a href="/login" class="font-body-sm text-body-sm text-primary font-bold hover:underline ml-1">Sign In</a>
         </div>
     </div>
 </div>
@@ -88,9 +102,9 @@
 function toggleProviderFields(role) {
     const fields = document.getElementById("provider-fields");
     if (role === "provider") {
-        fields.classList.remove("d-none");
+        fields.classList.remove("hidden");
     } else {
-        fields.classList.add("d-none");
+        fields.classList.add("hidden");
     }
 }
 </script>
