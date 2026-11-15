@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account - Emergency Transportation Platform{% endblock %}
+
+{% block auth_content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <h4 class="fw-bold mb-1">Create an Account</h4>
+                        <p class="text-muted small">Register as an Emergency Requester or Vehicle Fleet Provider</p>
+                    </div>
+
+                    {% if error %}
+                    <div class="alert alert-danger py-2 small mb-3">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}
+                    </div>
+                    {% endif %}
+
+                    <form action="/register" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Account Role</label>
+                            <select name="role" id="role-select" class="form-select" onchange="toggleProviderFields(this.value)">
+                                <option value="user" selected>Emergency User / Citizen</option>
+                                <option value="provider">Ambulance & Vehicle Provider</option>
+                            </select>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Full Name</label>
+                                <input type="text" name="full_name" class="form-control" placeholder="John Doe" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Phone Number</label>
+                                <input type="tel" name="phone_number" class="form-control" placeholder="+91 9876543210" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Email Address</label>
+                            <input type="email" name="email" class="form-control" placeholder="name@example.com" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Password</label>
+                            <input type="password" name="password" class="form-control" placeholder="At least 6 characters" required minlength="6">
+                        </div>
+
+                        <!-- Provider Specific Section -->
+                        <div id="provider-fields" class="border-top pt-3 mt-3 d-none">
+                            <h6 class="fw-bold text-dark small mb-3"><i class="bi bi-building me-1"></i> Fleet Organization Details</h6>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold text-secondary">Organization Name</label>
+                                <input type="text" name="organization_name" class="form-control" placeholder="Apex Life Care EMS">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold text-secondary">Operating License Number</label>
+                                <input type="text" name="license_number" class="form-control" placeholder="LIC-EMS-2024-998">
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold text-secondary">Address / Base Location</label>
+                            <input type="text" name="address" class="form-control" placeholder="Street, City, Postal Code">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                            <i class="bi bi-person-check me-1"></i> Complete Registration
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <span class="text-muted small">Already registered?</span>
+                        <a href="/login" class="small fw-semibold text-primary ms-1">Sign In</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleProviderFields(role) {
+    const fields = document.getElementById("provider-fields");
+    if (role === "provider") {
+        fields.classList.remove("d-none");
+    } else {
+        fields.classList.add("d-none");
+    }
+}
+</script>
+{% endblock %}

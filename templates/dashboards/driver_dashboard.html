@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Driver Console - CAD Rescue{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h4 class="fw-bold mb-1">Driver & Paramedic Console</h4>
+        <p class="text-muted small mb-0">{{ current_user.full_name }} &bull; License: {{ driver.license_number }}</p>
+    </div>
+    <div class="col-auto d-flex align-items-center gap-3">
+        <!-- Duty Toggle Form -->
+        <form action="/driver/duty" method="POST" class="d-inline">
+            <input type="hidden" name="is_on_duty" value="{{ 'false' if driver.is_on_duty else 'true' }}">
+            {% if driver.is_on_duty %}
+            <button type="submit" class="btn btn-danger btn-sm px-3 fw-semibold">
+                <i class="bi bi-power me-1"></i> Go Off Duty
+            </button>
+            {% else %}
+            <button type="submit" class="btn btn-success btn-sm px-3 fw-semibold">
+                <i class="bi bi-play-circle me-1"></i> Go On Duty
+            </button>
+            {% endif %}
+        </form>
+
+        <span class="badge {% if driver.is_on_duty %}bg-success{% else %}bg-secondary{% endif %} fs-6 px-3 py-2">
+            {% if driver.is_on_duty %}ACTIVE ON-DUTY{% else %}OFF-DUTY STANDBY{% endif %}
+        </span>
+    </div>
+</div>
+
+<!-- GPS Telemetry Beacon Status Card -->
+<div class="card border shadow-sm mb-4">
+    <div class="card-body p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div id="beacon-status-indicator" class="{% if driver.is_on_duty %}beacon-pulse{% else %}badge bg-secondary{% endif %}"></div>
+            <div>
+                <span id="beacon-status-text" class="{% if driver.is_on_duty %}text-success fw-bold{% else %}text-muted{% endif %}">
+                    {% if driver.is_on_duty %}TRANSMITTING LIVE GPS TELEMETRY{% else %}BEACON STANDBY (OFF-DUTY){% endif %}
+                </span>
+                <div class="small text-muted">
+                    Location: <span id="beacon-live-coords" class="font-monospace text-dark">Detecting...</span> &bull;
+                    Speed: <span id="beacon-speed" class="font-monospace text-dark">0 km/h</span> &bull;
+                    Last Transmit: <span id="beacon-last-time" class="font-monospace text-dark">--:--:--</span>
+                </div>
+            </div>
+        </div>
+        <div>
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="DriverBeacon.requestPermissionAndStart()">
+                <i class="bi bi-geo-alt-fill me-1"></i> Re-verify GPS Sensor
+            </button>
+        </div>
+    </div>
+    <div id="beacon-error-alert" class="alert alert-danger mb-0 py-2 small d-none rounded-0"></div>
+</div>
+
+<!-- Active Mission Card -->
+{% if active_assignment %}
+{% set emg = active_assignment.emergency %}
+{% set trip = active_assignment.trip %}
+<div class="card border-primary border-2 shadow-sm mb-4">
+    <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+        <div>
+            <span class="badge bg-warning text-dark me-2">ACTIVE ASSIGNED MISSION</span>
+            <span class="font-monospace fw-bold">{{ emg.tracking_code }}</span>
+        </div>
+        <span class="badge bg-white text-primary fs-6">{{ emg.current_status }}</span>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <div class="col-12 col-md-7">
+                <h5 class="fw-bold mb-1 text-dark">{{ emg.category.name }} ({{ emg.priority.code }})</h5>
+                <p class="text-danger small mb-3">
+                    <i class="bi bi-heart-pulse-fill me-1"></i> {{ emg.patient_condition or 'Immediate Medical Attention' }}
+                </p>
+
+                <div class="mb-3">
+                    <small class="text-muted d-block">Pickup Destination</small>
+                    <h6 class="fw-bold text-dark"><i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ emg.pickup_address }}</h6>
+                    <small class="text-muted font-monospace">GPS: {{ emg.pickup_latitude }}, {{ emg.pickup_longitude }}</small>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted d-block">Caller / Patient Contact</small>
+                    <div>{{ emg.caller_name }} &bull; <a href="tel:{{ emg.caller_phone }}" class="fw-bold text-decoration-none">{{ emg.caller_phone }}</a></div>
+                </div>
+
+                {% if emg.destination_address %}
+                <div class="mb-3">
+                    <small class="text-muted d-block">Hospital Destination</small>
+                    <div><i class="bi bi-hospital text-success me-1"></i> {{ emg.destination_address }}</div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Trip Milestone Action Buttons -->
+            <div class="col-12 col-md-5 d-flex flex-column justify-content-center border-start ps-md-4">
+                {% if active_assignment.status == "PENDING" %}
+                <div class="alert alert-warning py-2 small mb-3">
+                    <i class="bi bi-bell-fill me-1"></i> New Dispatch Call! Accept or decline assignment.
+                </div>
+                <div class="d-flex gap-2">
+                    <form action="/driver/assignments/{{ active_assignment.id }}/respond" method="POST" class="flex-grow-1">
+                        <input type="hidden" name="action" value="accept">
+                        <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">
+                            <i class="bi bi-check-lg me-1"></i> ACCEPT CALL
+                        </button>
+                    </form>
+                    <form action="/driver/assignments/{{ active_assignment.id }}/respond" method="POST">
+                        <input type="hidden" name="action" value="reject">
+                        <input type="hidden" name="rejection_reason" value="Driver unavailable or mechanical issue">
+                        <button type="submit" class="btn btn-outline-danger btn-lg fw-semibold">
+                            Decline
+                        </button>
+                    </form>
+                </div>
+
+                {% elif trip %}
+                <h6 class="small fw-bold text-uppercase text-secondary mb-3">Trip Progress Controls</h6>
+                <form action="/driver/trip/{{ trip.id }}/advance" method="POST">
+                    {% if trip.status == "NOT_STARTED" or emg.current_status == "DRIVER_ACCEPTED" or emg.current_status == "VEHICLE_ASSIGNED" %}
+                    <input type="hidden" name="next_status" value="EN_ROUTE_TO_PICKUP">
+                    <button type="submit" class="btn btn-primary btn-lg w-100 py-3 fw-bold mb-2">
+                        <i class="bi bi-play-fill me-1"></i> START TRIP &bull; EN ROUTE TO PICKUP
+                    </button>
+                    {% elif trip.status == "EN_ROUTE_TO_PICKUP" or emg.current_status == "EN_ROUTE_TO_PICKUP" %}
+                    <input type="hidden" name="next_status" value="ARRIVED_AT_PICKUP">
+                    <button type="submit" class="btn btn-warning text-dark btn-lg w-100 py-3 fw-bold mb-2">
+                        <i class="bi bi-geo-fill me-1"></i> MARK ARRIVED AT PICKUP LOCATION
+                    </button>
+                    {% elif trip.status == "ARRIVED_AT_PICKUP" or emg.current_status == "ARRIVED_AT_PICKUP" %}
+                    <input type="hidden" name="next_status" value="PATIENT_ONBOARD">
+                    <button type="submit" class="btn btn-info text-white btn-lg w-100 py-3 fw-bold mb-2">
+                        <i class="bi bi-person-wheelchair me-1"></i> MARK PATIENT ONBOARD
+                    </button>
+                    {% elif trip.status == "PATIENT_ONBOARD" or emg.current_status == "PATIENT_ONBOARD" %}
+                    <input type="hidden" name="next_status" value="EN_ROUTE_TO_DESTINATION">
+                    <button type="submit" class="btn btn-primary btn-lg w-100 py-3 fw-bold mb-2">
+                        <i class="bi bi-hospital me-1"></i> EN ROUTE TO HOSPITAL
+                    </button>
+                    {% elif trip.status == "EN_ROUTE_TO_DESTINATION" or emg.current_status == "EN_ROUTE_TO_DESTINATION" %}
+                    <input type="hidden" name="next_status" value="COMPLETED">
+                    <button type="submit" class="btn btn-success btn-lg w-100 py-3 fw-bold mb-2">
+                        <i class="bi bi-check-circle-fill me-1"></i> COMPLETE MISSION & FREE VEHICLE
+                    </button>
+                    {% endif %}
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card border shadow-sm mb-4 text-center py-5">
+    <i class="bi bi-shield-check fs-1 text-success d-block mb-2"></i>
+    <h5>No Active Emergency Assignment</h5>
+    <p class="text-muted small mb-0">
+        You are currently on standby. Make sure you stay <strong>On Duty</strong> with GPS location enabled to receive dispatch calls.
+    </p>
+</div>
+{% endif %}
+
+<!-- Past Completed Trips -->
+<div class="card border shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-clock-history me-2 text-primary"></i> My Recent Completed Trips</h6>
+    </div>
+    <div class="card-body p-0">
+        {% if past_trips %}
+        <div class="table-responsive">
+            <table class="table table-custom table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Trip #</th>
+                        <th>Emergency Code</th>
+                        <th>Status</th>
+                        <th>Started At</th>
+                        <th>Completed At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in past_trips %}
+                    <tr>
+                        <td class="font-monospace fw-bold">#{{ t.id }}</td>
+                        <td><span class="font-monospace text-primary">{{ t.emergency.tracking_code }}</span></td>
+                        <td><span class="badge bg-success">{{ t.status }}</span></td>
+                        <td>{{ t.started_at.strftime('%Y-%m-%d %H:%M') if t.started_at else 'N/A' }}</td>
+                        <td>{{ t.completed_at.strftime('%Y-%m-%d %H:%M') if t.completed_at else 'N/A' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted small">No past trips recorded.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/driver_beacon.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const vehicleId = {{ active_assignment.vehicle_id if (active_assignment and active_assignment.vehicle_id) else 'null' }};
+    const isOnDuty = {{ 'true' if driver.is_on_duty else 'false' }};
+    DriverBeacon.init(vehicleId, isOnDuty);
+});
+</script>
+{% endblock %}

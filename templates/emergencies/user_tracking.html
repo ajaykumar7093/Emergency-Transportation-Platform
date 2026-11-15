@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Live Vehicle Tracking - {{ emergency.tracking_code }}{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="beacon-pulse"></span>
+            <span class="badge bg-danger fs-6">EMERGENCY ASSISTANCE ACTIVE</span>
+            <span class="fw-bold font-monospace text-primary fs-5 ms-1">{{ emergency.tracking_code }}</span>
+        </div>
+        <p class="text-muted small mb-0">{{ emergency.category.name }} &bull; Priority: {{ emergency.priority.name }}</p>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <span id="telemetry-status-badge" class="badge bg-secondary px-3 py-2">CONNECTING TELEMETRY...</span>
+        <span id="telemetry-stale-badge" class="badge bg-success px-3 py-2">REAL-TIME GPS</span>
+        {% if emergency.current_status in ["SUBMITTED", "UNDER_REVIEW", "SEARCHING_VEHICLES", "VEHICLE_ASSIGNED", "DRIVER_ACCEPTED"] %}
+        <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelModal">
+            <i class="bi bi-x-circle me-1"></i> Cancel Request
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Lifecycle Status Progress Bar -->
+<div class="card border shadow-sm mb-4">
+    <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-semibold text-secondary">Mission Lifecycle Status</span>
+            <span class="badge bg-primary fs-6" id="current-trip-status-text">{{ emergency.current_status }}</span>
+        </div>
+        <div class="progress" style="height: 10px;">
+            {% set progress = 10 %}
+            {% if emergency.current_status == 'SEARCHING_VEHICLES' %}{% set progress = 25 %}
+            {% elif emergency.current_status == 'VEHICLE_ASSIGNED' %}{% set progress = 40 %}
+            {% elif emergency.current_status == 'DRIVER_ACCEPTED' %}{% set progress = 50 %}
+            {% elif emergency.current_status == 'EN_ROUTE_TO_PICKUP' %}{% set progress = 65 %}
+            {% elif emergency.current_status == 'ARRIVED_AT_PICKUP' %}{% set progress = 80 %}
+            {% elif emergency.current_status == 'PATIENT_ONBOARD' %}{% set progress = 90 %}
+            {% elif emergency.current_status == 'EN_ROUTE_TO_DESTINATION' %}{% set progress = 95 %}
+            {% elif emergency.current_status == 'COMPLETED' %}{% set progress = 100 %}
+            {% endif %}
+            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" style="width: {{ progress }}%"></div>
+        </div>
+        <div class="d-flex justify-content-between text-muted small mt-2">
+            <span>Requested</span>
+            <span>Vehicle Allocated</span>
+            <span>En Route to You</span>
+            <span>Arrived at Pickup</span>
+            <span>Completed</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Map View -->
+    <div class="col-12 col-xl-8">
+        <div class="card border shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-geo-alt me-2 text-primary"></i> Real-Time Vehicle Position</h6>
+                <div class="small text-muted">
+                    Speed: <strong id="telemetry-speed" class="text-dark">0 km/h</strong> &bull;
+                    Telemetry Ping: <strong id="telemetry-last-update" class="text-dark">Just now</strong>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div id="tracking-map" class="map-container" style="height: 520px; border: none; border-radius: 0 0 8px 8px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assigned Vehicle & Driver Info -->
+    <div class="col-12 col-xl-4">
+        {% if assignment and assignment.vehicle %}
+        {% set veh = assignment.vehicle %}
+        <div class="card border shadow-sm mb-4">
+            <div class="card-header bg-primary text-white py-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-truck me-2"></i> Dispatched Emergency Vehicle</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-1 fs-6 mb-2">
+                        {{ veh.vehicle_type.name }}
+                    </span>
+                    <h3 class="fw-bold text-dark font-monospace mb-1">{{ veh.registration_number }}</h3>
+                    <div class="text-muted">{{ veh.make }} {{ veh.model }} ({{ veh.year }})</div>
+                </div>
+
+                <hr>
+
+                <div class="mb-3">
+                    <small class="text-muted d-block">Fleet Service Provider</small>
+                    <strong class="text-dark">{{ veh.provider.organization_name }}</strong>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted d-block">Equipped Medical Capabilities</small>
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        {% for cap in veh.capabilities %}
+                        <span class="badge bg-light text-secondary border">{{ cap.name }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if assignment.driver and assignment.driver.user %}
+                {% set drv = assignment.driver.user %}
+                <div class="border rounded p-3 bg-light mt-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <i class="bi bi-person-circle fs-1 text-primary"></i>
+                        <div>
+                            <small class="text-muted d-block">Paramedic / Driver</small>
+                            <h6 class="fw-bold mb-1">{{ drv.full_name }}</h6>
+                            <a href="tel:{{ drv.phone_number }}" class="btn btn-sm btn-outline-success py-1 px-3 fw-semibold">
+                                <i class="bi bi-telephone-fill me-1"></i> Call Driver
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="card border shadow-sm mb-4 text-center p-4">
+            <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
+            <h5 class="fw-bold text-dark">Locating Nearest Vehicle...</h5>
+            <p class="text-muted small mb-0">
+                Central dispatch is evaluating candidate vehicles using risk-aware routing and capability matching.
+            </p>
+        </div>
+        {% endif %}
+
+        <!-- Location Details Card -->
+        <div class="card border shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-pin-map me-2 text-danger"></i> Pickup Details</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <small class="text-muted d-block">Pickup Address</small>
+                    <div class="fw-semibold">{{ emergency.pickup_address }}</div>
+                </div>
+                <div class="mb-2">
+                    <small class="text-muted d-block">Caller Contact</small>
+                    <div>{{ emergency.caller_name }} ({{ emergency.caller_phone }})</div>
+                </div>
+                {% if emergency.patient_name %}
+                <div>
+                    <small class="text-muted d-block">Patient</small>
+                    <div>{{ emergency.patient_name }} ({{ emergency.patient_condition }})</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Request Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/emergency/tracking/{{ emergency.tracking_code }}/cancel" method="POST">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-octagon me-2"></i> Cancel Emergency Request</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">
+                        Are you sure you want to cancel this emergency request?
+                        If emergency vehicles have been dispatched, central dispatch will be notified immediately.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Reason for Cancellation</label>
+                        <textarea name="reason" class="form-control" rows="3" placeholder="e.g. Alternative transport secured, condition resolved, accidental call" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep Request Active</button>
+                    <button type="submit" class="btn btn-danger fw-semibold">Confirm Cancellation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/tracking.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const emergencyId = {{ emergency.id }};
+    const pickupLat = {{ emergency.pickup_latitude }};
+    const pickupLon = {{ emergency.pickup_longitude }};
+    
+    {% if assignment and assignment.vehicle and assignment.vehicle.latest_location %}
+    const vLat = {{ assignment.vehicle.latest_location.latitude }};
+    const vLon = {{ assignment.vehicle.latest_location.longitude }};
+    {% else %}
+    const vLat = null;
+    const vLon = null;
+    {% endif %}
+
+    initLiveTracking(emergencyId, pickupLat, pickupLon, vLat, vLon);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Request Emergency Transportation{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-10">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-danger text-white py-3 px-4">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+                    <div>
+                        <h5 class="fw-bold mb-0">Emergency Transportation Request</h5>
+                        <small>Provide urgent location and patient details for immediate vehicle dispatch</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-4 p-md-5">
+                {% if error %}
+                <div class="alert alert-danger mb-4">
+                    <i class="bi bi-exclamation-circle-fill me-2"></i> {{ error }}
+                </div>
+                {% endif %}
+
+                <form action="/emergency/new" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" id="pickup_latitude" name="pickup_latitude" value="12.9716" required>
+                    <input type="hidden" id="pickup_longitude" name="pickup_longitude" value="77.5946" required>
+                    <input type="hidden" id="destination_latitude" name="destination_latitude" value="">
+                    <input type="hidden" id="destination_longitude" name="destination_longitude" value="">
+
+                    <!-- Step 1: Emergency Urgency & Category -->
+                    <h6 class="fw-bold text-dark text-uppercase small mb-3 border-bottom pb-2">
+                        1. Emergency Medical Classification
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Emergency Category <span class="text-danger">*</span></label>
+                            <select name="category_id" class="form-select form-select-lg" required>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }} ({{ cat.default_priority.code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Number of Patients / Passengers</label>
+                            <input type="number" name="passenger_count" class="form-control form-control-lg" value="1" min="1" max="10" required>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Caller & Patient Details -->
+                    <h6 class="fw-bold text-dark text-uppercase small mb-3 border-bottom pb-2">
+                        2. Caller & Patient Information
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Caller / Reporter Name <span class="text-danger">*</span></label>
+                            <input type="text" name="caller_name" class="form-control" value="{{ current_user.full_name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Callback Phone Number <span class="text-danger">*</span></label>
+                            <input type="tel" name="caller_phone" class="form-control" value="{{ current_user.phone_number }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">Patient Name</label>
+                            <input type="text" name="patient_name" class="form-control" placeholder="Patient full name">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">Patient Age & Gender</label>
+                            <div class="input-group">
+                                <input type="number" name="patient_age" class="form-control" placeholder="Age" min="0" max="130">
+                                <select name="patient_gender" class="form-select">
+                                    <option value="">Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">Patient Condition / Symptoms</label>
+                            <input type="text" name="patient_condition" class="form-control" placeholder="e.g. Unconscious, chest pain, trauma">
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Pickup Location & Interactive Map -->
+                    <h6 class="fw-bold text-dark text-uppercase small mb-3 border-bottom pb-2">
+                        3. Incident Pickup Location & Map Pin
+                    </h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label small fw-semibold text-secondary mb-0">Pickup Street Address <span class="text-danger">*</span></label>
+                                <button type="button" class="btn btn-outline-danger btn-sm" onclick="locateMe()">
+                                    <i class="bi bi-crosshair me-1"></i> Detect Current GPS Location
+                                </button>
+                            </div>
+                            <input type="text" id="pickup_address" name="pickup_address" class="form-control" placeholder="Building, street name, landmarks" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small class="text-muted"><i class="bi bi-info-circle me-1"></i> Click on the map or drag the red marker to set the exact emergency pickup spot.</small>
+                            <span class="small font-monospace text-primary" id="coords-display">Lat: 12.9716, Lon: 77.5946</span>
+                        </div>
+                        <div id="request-map" class="map-container" style="height: 380px;"></div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-12">
+                            <label class="form-label small fw-semibold text-secondary">Destination Hospital / Clinic (Optional)</label>
+                            <input type="text" name="destination_address" class="form-control" placeholder="Preferred hospital name (or nearest appropriate ER will be selected)">
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label small fw-semibold text-secondary">Additional Dispatch Notes</label>
+                            <textarea name="description" class="form-control" rows="2" placeholder="Entry gate directions, hazards, or special equipment required"></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-danger btn-lg w-100 py-3 fw-bold shadow">
+                        <i class="bi bi-send-fill me-2"></i> SUBMIT EMERGENCY REQUEST & LOCATE AMBULANCE
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let map, marker;
+
+document.addEventListener("DOMContentLoaded", function () {
+    const defaultLat = 12.9716;
+    const defaultLon = 77.5946;
+
+    map = EmergencyMap.createMap("request-map", defaultLat, defaultLon, 13);
+    
+    marker = L.marker([defaultLat, defaultLon], {
+        draggable: true,
+        icon: EmergencyMap.getEmergencyIcon()
+    }).addTo(map);
+
+    function updateCoords(lat, lon) {
+        document.getElementById("pickup_latitude").value = lat.toFixed(6);
+        document.getElementById("pickup_longitude").value = lon.toFixed(6);
+        document.getElementById("coords-display").textContent = `Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`;
+    }
+
+    marker.on("dragend", function (e) {
+        const pos = e.target.getLatLng();
+        updateCoords(pos.lat, pos.lng);
+    });
+
+    map.on("click", function (e) {
+        marker.setLatLng(e.latlng);
+        updateCoords(e.latlng.lat, e.latlng.lng);
+    });
+});
+
+function locateMe() {
+    if (!navigator.geolocation) {
+        alert("Geolocation is not supported by your browser.");
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        function (pos) {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            map.setView([lat, lon], 16);
+            marker.setLatLng([lat, lon]);
+            document.getElementById("pickup_latitude").value = lat.toFixed(6);
+            document.getElementById("pickup_longitude").value = lon.toFixed(6);
+            document.getElementById("coords-display").textContent = `Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`;
+            document.getElementById("pickup_address").value = "GPS Location: " + lat.toFixed(5) + ", " + lon.toFixed(5);
+        },
+        function (err) {
+            alert("Could not retrieve GPS coordinates: " + err.message);
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+    );
+}
+</script>
+{% endblock %}

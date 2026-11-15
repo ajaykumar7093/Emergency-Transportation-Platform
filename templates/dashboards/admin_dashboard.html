@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Central Dispatch Operations - CAD Rescue{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h4 class="fw-bold mb-1">Central Emergency Dispatch Console</h4>
+        <p class="text-muted small mb-0">Real-time incident management, fleet coordination, and intelligent allocation</p>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <span class="badge bg-success-subtle text-success border border-success d-flex align-items-center gap-2 px-3 py-2">
+            <span class="beacon-pulse" style="width: 8px; height: 8px;"></span> Live Telemetry Active
+        </span>
+        <a href="/admin/analytics" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
+            <i class="bi bi-graph-up"></i> Full Analytics
+        </a>
+    </div>
+</div>
+
+<!-- Database-Driven KPI Metrics Row -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="metric-card">
+            <div class="metric-label">Active Emergencies</div>
+            <div class="metric-value text-danger">{{ metrics.active_emergencies }}</div>
+            <div class="small text-muted mt-1">Total: {{ metrics.total_emergency_requests }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="metric-card">
+            <div class="metric-label">Critical Priority</div>
+            <div class="metric-value text-danger">{{ metrics.critical_emergencies }}</div>
+            <div class="small text-danger mt-1"><i class="bi bi-exclamation-triangle"></i> Immediate dispatch</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="metric-card">
+            <div class="metric-label">Available Fleet</div>
+            <div class="metric-value text-success">{{ metrics.available_vehicles }}</div>
+            <div class="small text-muted mt-1">Assigned: {{ metrics.assigned_vehicles }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="metric-card">
+            <div class="metric-label">Avg Response Time</div>
+            <div class="metric-value text-primary">{{ metrics.average_response_time_minutes }}m</div>
+            <div class="small text-muted mt-1">Assign: {{ metrics.average_assignment_time_minutes }}m</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="metric-card">
+            <div class="metric-label">Fleet Utilization</div>
+            <div class="metric-value text-dark">{{ metrics.vehicle_utilization_rate_percent }}%</div>
+            <div class="small text-muted mt-1">Offline: {{ metrics.offline_vehicles }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="metric-card">
+            <div class="metric-label">Active Providers</div>
+            <div class="metric-value text-info">{{ metrics.active_providers }}</div>
+            <div class="small text-muted mt-1">Verified Organizations</div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time Map & Incident Queue Split -->
+<div class="row g-4 mb-4">
+    <!-- Live Dispatch Map -->
+    <div class="col-12 col-xl-7">
+        <div class="card border shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-map me-2 text-primary"></i> Live Tactical Situational Map</h6>
+                <div class="d-flex gap-2">
+                    <span class="badge bg-danger text-white"><i class="bi bi-geo-alt-fill me-1"></i> Incident</span>
+                    <span class="badge bg-primary text-white"><i class="bi bi-truck me-1"></i> Available Ambulance</span>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div id="dispatch-map" class="map-container" style="height: 520px; border: none; border-radius: 0 0 8px 8px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Incident Queue -->
+    <div class="col-12 col-xl-5">
+        <div class="card border shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-clock-history me-2 text-primary"></i> Active Incidents Queue
+                    <span class="badge bg-danger ms-1">{{ active_emergencies | length }}</span>
+                </h6>
+                <span class="small text-muted">Auto-refreshing via WebSocket</span>
+            </div>
+            <div class="card-body p-0" style="max-height: 520px; overflow-y: auto;">
+                {% if active_emergencies %}
+                <div class="list-group list-group-flush" id="incident-queue-list">
+                    {% for emg in active_emergencies %}
+                    <div class="list-group-item p-3 list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <span class="badge 
+                                    {% if emg.priority.code == 'CRITICAL' %}badge-priority-critical
+                                    {% elif emg.priority.code == 'HIGH' %}badge-priority-high
+                                    {% elif emg.priority.code == 'MEDIUM' %}badge-priority-medium
+                                    {% else %}badge-priority-low{% endif %} me-1">
+                                    {{ emg.priority.code }}
+                                </span>
+                                <span class="fw-bold text-dark">{{ emg.category.name }}</span>
+                            </div>
+                            <span class="badge bg-light text-dark border font-monospace">{{ emg.tracking_code }}</span>
+                        </div>
+                        <div class="small text-muted mb-2">
+                            <i class="bi bi-geo-alt text-danger me-1"></i> {{ emg.pickup_address }}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="small text-secondary">
+                                Caller: <strong>{{ emg.caller_name }}</strong> ({{ emg.caller_phone }})
+                            </span>
+                            <a href="/dispatch/emergencies/{{ emg.id }}" class="btn btn-sm btn-primary py-1 px-3 fw-semibold">
+                                <i class="bi bi-lightning-charge me-1"></i> Review & Allocate
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-check2-circle fs-1 text-success d-block mb-2"></i>
+                    <h6>No Pending Incidents</h6>
+                    <p class="small mb-0">All current emergencies have been dispatched or completed.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Fleet Status Table -->
+<div class="card border shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-truck me-2 text-primary"></i> Registered Fleet Operational Status</h6>
+        <a href="/admin/fleet" class="small text-decoration-none">View Fleet Registry &rarr;</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-custom table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Registration Plate</th>
+                        <th>Type</th>
+                        <th>Make & Model</th>
+                        <th>Provider</th>
+                        <th>Assigned Driver</th>
+                        <th>Operational</th>
+                        <th>Availability</th>
+                        <th>Latest GPS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for veh in vehicles %}
+                    <tr>
+                        <td class="fw-bold font-monospace text-primary">{{ veh.registration_number }}</td>
+                        <td><span class="badge bg-secondary">{{ veh.vehicle_type.code }}</span></td>
+                        <td>{{ veh.make }} {{ veh.model }} ({{ veh.year }})</td>
+                        <td>{{ veh.provider.organization_name }}</td>
+                        <td>
+                            {% if veh.current_driver and veh.current_driver.user %}
+                                <span class="d-flex align-items-center gap-1">
+                                    <i class="bi bi-person text-muted"></i> {{ veh.current_driver.user.full_name }}
+                                    {% if veh.current_driver.is_on_duty %}
+                                    <span class="badge bg-success-subtle text-success ms-1">ON DUTY</span>
+                                    {% endif %}
+                                </span>
+                            {% else %}
+                                <span class="text-muted fst-italic">None Assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {% if veh.operational_status == 'ACTIVE' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                {{ veh.operational_status }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge 
+                                {% if veh.availability_status == 'AVAILABLE' %}badge-status-available
+                                {% elif veh.availability_status in ['ASSIGNED', 'EN_ROUTE'] %}badge-status-assigned
+                                {% else %}badge-status-offline{% endif %}">
+                                {{ veh.availability_status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if veh.latest_location %}
+                                <span class="small font-monospace text-muted">
+                                    {{ "%.4f"|format(veh.latest_location.latitude) }}, {{ "%.4f"|format(veh.latest_location.longitude) }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-light text-muted border">No Telemetry</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const map = EmergencyMap.createMap("dispatch-map", 12.9716, 77.5946, 12);
+    const bounds = [];
+
+    // Plot Incidents
+    {% for emg in active_emergencies %}
+        const emgMarker{{ loop.index }} = L.marker([{{ emg.pickup_latitude }}, {{ emg.pickup_longitude }}], { icon: EmergencyMap.getEmergencyIcon() })
+            .addTo(map)
+            .bindPopup(`<b>${"{{ emg.category.name }}"}</b><br>${"{{ emg.pickup_address }}"}<br><a href="/dispatch/emergencies/{{ emg.id }}" class="btn btn-sm btn-primary mt-1 text-white">Allocate Vehicle</a>`);
+        bounds.push([{{ emg.pickup_latitude }}, {{ emg.pickup_longitude }}]);
+    {% endfor %}
+
+    // Plot Available Vehicles
+    {% for veh in vehicles %}
+        {% if veh.latest_location and veh.availability_status == 'AVAILABLE' %}
+            const vehMarker{{ loop.index }} = L.marker([{{ veh.latest_location.latitude }}, {{ veh.latest_location.longitude }}], { icon: EmergencyMap.getAmbulanceIcon({{ veh.latest_location.heading or 0 }}) })
+                .addTo(map)
+                .bindPopup(`<b>${"{{ veh.registration_number }}"} (${"{{ veh.vehicle_type.code }}"})</b><br>${"{{ veh.make }}"} ${"{{ veh.model }}"}<br>Status: AVAILABLE`);
+            bounds.push([{{ veh.latest_location.latitude }}, {{ veh.latest_location.longitude }}]);
+        {% endif %}
+    {% endfor %}
+
+    if (bounds.length > 0) {
+        map.fitBounds(bounds, { padding: [40, 40] });
+    }
+
+    // Connect to /ws/dispatch for live event updates
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${protocol}//${window.location.host}/ws/dispatch`);
+    ws.onmessage = function (event) {
+        const payload = JSON.parse(event.data);
+        if (payload.type === "NEW_EMERGENCY" || payload.type === "VEHICLE_ASSIGNED" || payload.type === "TRIP_STEP_CHANGED") {
+            // Auto reload or show alert banner
+            console.log("Real-time operational event received:", payload);
+        }
+    };
+});
+</script>
+{% endblock %}

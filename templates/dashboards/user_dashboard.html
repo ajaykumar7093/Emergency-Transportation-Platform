@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Emergency Services - CAD Portal{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h4 class="fw-bold mb-1">Welcome, {{ current_user.full_name }}</h4>
+        <p class="text-muted small mb-0">Emergency Transportation & Medical Assistance Command</p>
+    </div>
+    <div class="col-auto">
+        <a href="/emergency/new" class="btn btn-danger btn-lg px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2">
+            <i class="bi bi-exclamation-octagon-fill fs-5"></i> REQUEST EMERGENCY AMBULANCE
+        </a>
+    </div>
+</div>
+
+<!-- Active Emergency Alert Banner -->
+{% if active_requests %}
+{% for req in active_requests %}
+<div class="card border-danger border-2 shadow-sm mb-4 bg-danger bg-opacity-10">
+    <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="beacon-pulse" style="background-color: #dc3545;"></span>
+                <span class="badge bg-danger">ACTIVE EMERGENCY INCIDENT</span>
+                <span class="fw-bold font-monospace">{{ req.tracking_code }}</span>
+            </div>
+            <h5 class="fw-bold mb-1 text-dark">{{ req.category.name }} ({{ req.priority.code }})</h5>
+            <div class="small text-muted">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i> Pickup: {{ req.pickup_address }}
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <div class="text-md-end">
+                <small class="text-muted d-block">Current Status</small>
+                <span class="badge bg-primary fs-6 px-3 py-1">{{ req.current_status }}</span>
+            </div>
+            <a href="/emergency/tracking/{{ req.tracking_code }}" class="btn btn-primary fw-bold px-4 py-2">
+                <i class="bi bi-compass me-1"></i> Open Live Tracking
+            </a>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- Emergency Request History -->
+<div class="card border shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-clock-history me-2 text-primary"></i> My Emergency Requests History</h6>
+    </div>
+    <div class="card-body p-0">
+        {% if history_requests or active_requests %}
+        <div class="table-responsive">
+            <table class="table table-custom table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Tracking Code</th>
+                        <th>Emergency Category</th>
+                        <th>Priority</th>
+                        <th>Pickup Address</th>
+                        <th>Status</th>
+                        <th>Requested At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in active_requests + history_requests %}
+                    <tr>
+                        <td class="fw-bold font-monospace text-primary">{{ req.tracking_code }}</td>
+                        <td>{{ req.category.name }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if req.priority.code == 'CRITICAL' %}badge-priority-critical
+                                {% elif req.priority.code == 'HIGH' %}badge-priority-high
+                                {% elif req.priority.code == 'MEDIUM' %}badge-priority-medium
+                                {% else %}badge-priority-low{% endif %}">
+                                {{ req.priority.code }}
+                            </span>
+                        </td>
+                        <td class="text-truncate" style="max-width: 250px;">{{ req.pickup_address }}</td>
+                        <td><span class="badge bg-secondary">{{ req.current_status }}</span></td>
+                        <td>{{ req.requested_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="/emergency/tracking/{{ req.tracking_code }}" class="btn btn-sm btn-outline-primary py-0">
+                                View / Track
+                            </a>
+                            {% if req.current_status == 'COMPLETED' and not req.feedback %}
+                            <a href="/emergency/{{ req.tracking_code }}/feedback" class="btn btn-sm btn-outline-warning py-0 ms-1">
+                                Rate
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-clipboard-pulse fs-1 d-block mb-2 text-secondary"></i>
+            <h6>No Previous Emergency Requests</h6>
+            <p class="small mb-0">When you request emergency transportation, your requests and live track will appear here.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

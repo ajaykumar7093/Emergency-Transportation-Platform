@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Fleet Registry - CAD Rescue{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h4 class="fw-bold mb-1">Emergency Vehicle Fleet Registry</h4>
+        <p class="text-muted small mb-0">Total active registered emergency vehicles: {{ vehicles | length }}</p>
+    </div>
+</div>
+
+<div class="card border shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-custom table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Registration Plate</th>
+                        <th>Type Classification</th>
+                        <th>Make & Model</th>
+                        <th>Capacity</th>
+                        <th>Provider Organization</th>
+                        <th>Operational Status</th>
+                        <th>Availability</th>
+                        <th>Driver Assignment</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vehicles %}
+                    <tr>
+                        <td class="fw-bold font-monospace text-primary">{{ v.registration_number }}</td>
+                        <td><span class="badge bg-secondary">{{ v.vehicle_type.code }}</span> {{ v.vehicle_type.name }}</td>
+                        <td>{{ v.make }} {{ v.model }} ({{ v.year }})</td>
+                        <td>{{ v.passenger_capacity }} Patient(s)</td>
+                        <td>{{ v.provider.organization_name }}</td>
+                        <td>
+                            <span class="badge {% if v.operational_status == 'ACTIVE' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                {{ v.operational_status }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge 
+                                {% if v.availability_status == 'AVAILABLE' %}badge-status-available
+                                {% elif v.availability_status in ['ASSIGNED', 'EN_ROUTE'] %}badge-status-assigned
+                                {% else %}badge-status-offline{% endif %}">
+                                {{ v.availability_status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if v.current_driver and v.current_driver.user %}
+                                <i class="bi bi-person me-1"></i> {{ v.current_driver.user.full_name }}
+                            {% else %}
+                                <span class="text-muted small fst-italic">None</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

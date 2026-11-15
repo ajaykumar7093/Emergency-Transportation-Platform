@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Service Feedback - {{ emergency.tracking_code }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-star-fill text-warning me-2"></i> Emergency Transportation Feedback</h5>
+                <small class="text-muted">Incident {{ emergency.tracking_code }} has completed. Please rate your experience.</small>
+            </div>
+            <div class="card-body p-4">
+                <form action="/emergency/{{ emergency.tracking_code }}/feedback" method="POST">
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-secondary">Overall Service Rating (1-5)</label>
+                        <select name="rating_overall" class="form-select form-select-lg" required>
+                            <option value="5" selected>5 Stars - Outstanding & Rapid</option>
+                            <option value="4">4 Stars - Very Good</option>
+                            <option value="3">3 Stars - Satisfactory</option>
+                            <option value="2">2 Stars - Substandard Delay</option>
+                            <option value="1">1 Star - Unacceptable</option>
+                        </select>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Response Time Rating</label>
+                            <select name="rating_response_time" class="form-select">
+                                <option value="5" selected>5 - Prompt Arrival</option>
+                                <option value="4">4 - On Time</option>
+                                <option value="3">3 - Moderate Wait</option>
+                                <option value="2">2 - Delayed</option>
+                                <option value="1">1 - Severe Delay</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Staff Professionalism</label>
+                            <select name="rating_staff_professionalism" class="form-select">
+                                <option value="5" selected>5 - Courteous & Skilled</option>
+                                <option value="4">4 - Good</option>
+                                <option value="3">3 - Fair</option>
+                                <option value="2">2 - Poor</option>
+                                <option value="1">1 - Unprofessional</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-secondary">Comments & Recommendations</label>
+                        <textarea name="comments" class="form-control" rows="4" placeholder="Share any specific feedback about vehicle condition, paramedic care, or coordination"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">
+                        <i class="bi bi-check2-circle me-1"></i> Submit Service Feedback
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

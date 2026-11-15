@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}Emergency Allocation - {{ emergency.tracking_code }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="/dispatch">Dispatch Console</a></li>
+                <li class="breadcrumb-item active">{{ emergency.tracking_code }}</li>
+            </ol>
+        </nav>
+        <h4 class="fw-bold mb-0">Emergency Incident: <span class="text-primary">{{ emergency.tracking_code }}</span></h4>
+    </div>
+    <div>
+        <span class="badge fs-6 
+            {% if emergency.priority.code == 'CRITICAL' %}badge-priority-critical
+            {% elif emergency.priority.code == 'HIGH' %}badge-priority-high
+            {% elif emergency.priority.code == 'MEDIUM' %}badge-priority-medium
+            {% else %}badge-priority-low{% endif %} px-3 py-2">
+            {{ emergency.priority.name }}
+        </span>
+        <span class="badge bg-dark fs-6 px-3 py-2 ms-2">{{ emergency.current_status }}</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Incident Details & Map -->
+    <div class="col-12 col-xl-5">
+        <!-- Patient & Caller Card -->
+        <div class="card border shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-person-vcard me-2 text-primary"></i> Incident & Patient Information</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <small class="text-muted d-block">Caller Name</small>
+                        <strong>{{ emergency.caller_name }}</strong>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">Caller Phone</small>
+                        <a href="tel:{{ emergency.caller_phone }}" class="text-decoration-none">
+                            <i class="bi bi-telephone-fill me-1"></i> {{ emergency.caller_phone }}
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">Category</small>
+                        <span class="badge bg-primary-subtle text-primary border border-primary">{{ emergency.category.name }}</span>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">Passenger / Patient Count</small>
+                        <strong>{{ emergency.passenger_count }} Person(s)</strong>
+                    </div>
+                    <div class="col-12">
+                        <small class="text-muted d-block">Patient Name & Medical Condition</small>
+                        <div>{{ emergency.patient_name or 'Not specified' }} ({{ emergency.patient_gender or 'N/A' }}, {{ emergency.patient_age or 'N/A' }} yrs)</div>
+                        <div class="text-danger small mt-1">
+                            <i class="bi bi-heart-pulse-fill me-1"></i> {{ emergency.patient_condition or 'Acute distress' }}
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <small class="text-muted d-block">Pickup Address</small>
+                        <div class="fw-semibold text-dark"><i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ emergency.pickup_address }}</div>
+                        <div class="small text-muted font-monospace mt-1">Coordinates: {{ emergency.pickup_latitude }}, {{ emergency.pickup_longitude }}</div>
+                    </div>
+                    {% if emergency.destination_address %}
+                    <div class="col-12">
+                        <small class="text-muted d-block">Destination Hospital</small>
+                        <div><i class="bi bi-hospital text-success me-1"></i> {{ emergency.destination_address }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Incident Map -->
+        <div class="card border shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-map me-2 text-primary"></i> Geographic Incident Map</h6>
+            </div>
+            <div class="card-body p-0">
+                <div id="detail-map" class="map-container" style="height: 340px; border: none; border-radius: 0 0 8px 8px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Intelligent Allocation Engine Results -->
+    <div class="col-12 col-xl-7">
+        <div class="card border shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0 text-primary">
+                        <i class="bi bi-cpu me-2"></i> Intelligent Vehicle Allocation Engine
+                    </h6>
+                    <small class="text-muted">Multi-criteria risk-aware optimization</small>
+                </div>
+                <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#overrideModal">
+                    <i class="bi bi-shield-exclamation me-1"></i> Dispatcher Override
+                </button>
+            </div>
+            <div class="card-body p-4">
+                {% if recommendations.recommended_vehicle %}
+                {% set rec = recommendations.recommended_vehicle %}
+                <!-- Top Recommendation Card -->
+                <div class="recommendation-card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <span class="badge bg-success mb-2 px-3 py-1 fs-6">
+                                <i class="bi bi-check-circle-fill me-1"></i> HIGHEST RANKED CANDIDATE
+                            </span>
+                            <h4 class="fw-bold mb-0 text-dark">{{ rec.registration_number }}</h4>
+                            <span class="text-secondary">{{ rec.make }} {{ rec.model }} &bull; <strong class="text-dark">{{ rec.vehicle_type_name }}</strong></span>
+                        </div>
+                        <div class="text-end">
+                            <div class="display-6 fw-bold text-primary">{{ rec.final_score }}<span class="fs-6 text-muted">/100</span></div>
+                            <small class="text-muted">Allocation Score</small>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border mb-3 py-2 small">
+                        <i class="bi bi-info-circle-fill text-primary me-2"></i> {{ recommendations.explanation }}
+                    </div>
+
+                    <div class="row g-3 mb-4 text-center">
+                        <div class="col-3">
+                            <div class="border rounded p-2 bg-white">
+                                <small class="text-muted d-block">Distance</small>
+                                <strong class="fs-6 text-dark">{{ rec.distance_km }} km</strong>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="border rounded p-2 bg-white">
+                                <small class="text-muted d-block">Est. Arrival</small>
+                                <strong class="fs-6 text-danger">{{ rec.estimated_travel_time_minutes }} mins</strong>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="border rounded p-2 bg-white">
+                                <small class="text-muted d-block">Driver</small>
+                                <strong class="fs-6 text-dark text-truncate d-block">{{ rec.driver_name }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="border rounded p-2 bg-white">
+                                <small class="text-muted d-block">Provider</small>
+                                <strong class="fs-6 text-dark text-truncate d-block">{{ rec.provider_name }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Multi-Criteria Component Scores -->
+                    <div class="mb-4">
+                        <h6 class="small fw-bold text-uppercase text-secondary mb-3">Weighted Criteria Breakdown</h6>
+                        
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>Travel Time & Proximity Score (Weight: {{ recommendations.weights_used.w_time * 100 }}%)</span>
+                                <strong>{{ (rec.time_score * 100)|round(1) }}%</strong>
+                            </div>
+                            <div class="progress score-progress-bar">
+                                <div class="progress-bar bg-primary" style="width: {{ rec.time_score * 100 }}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>Medical Capability & Equipment Match (Weight: {{ recommendations.weights_used.w_cap * 100 }}%)</span>
+                                <strong>{{ (rec.capability_score * 100)|round(1) }}%</strong>
+                            </div>
+                            <div class="progress score-progress-bar">
+                                <div class="progress-bar bg-info" style="width: {{ rec.capability_score * 100 }}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>Driver Readiness & Availability (Weight: {{ recommendations.weights_used.w_avail * 100 }}%)</span>
+                                <strong>{{ (rec.availability_score * 100)|round(1) }}%</strong>
+                            </div>
+                            <div class="progress score-progress-bar">
+                                <div class="progress-bar bg-success" style="width: {{ rec.availability_score * 100 }}%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>Capacity Fit & Regional Coverage (Weight: {{ (recommendations.weights_used.w_capacity + recommendations.weights_used.w_geo) * 100 }}%)</span>
+                                <strong>{{ ((rec.capacity_score + rec.geo_score) / 2 * 100)|round(1) }}%</strong>
+                            </div>
+                            <div class="progress score-progress-bar">
+                                <div class="progress-bar bg-secondary" style="width: {{ ((rec.capacity_score + rec.geo_score) / 2 * 100) }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Confirm Assignment Action Button -->
+                    {% if emergency.current_status in ["SUBMITTED", "UNDER_REVIEW", "SEARCHING_VEHICLES"] %}
+                    <form action="/dispatch/emergencies/{{ emergency.id }}/assign" method="POST">
+                        <input type="hidden" name="vehicle_id" value="{{ rec.vehicle_id }}">
+                        <input type="hidden" name="is_override" value="false">
+                        <button type="submit" class="btn btn-primary btn-lg w-100 py-3 fw-bold shadow-sm">
+                            <i class="bi bi-send-check me-2"></i> CONFIRM & DISPATCH VEHICLE {{ rec.registration_number }}
+                        </button>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle me-1"></i> Assignment confirmed. Vehicle is currently <strong>{{ emergency.current_status }}</strong>.
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <strong>No Eligible Vehicles Currently Available:</strong> {{ recommendations.explanation }}
+                </div>
+                {% endif %}
+
+                <!-- Alternative Ranked Candidates Table -->
+                {% if recommendations.alternatives %}
+                <h6 class="fw-bold mb-3 text-dark">Alternative Eligible Vehicles</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover border">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Plate</th>
+                                <th>Type</th>
+                                <th>Distance</th>
+                                <th>ETA</th>
+                                <th>Score</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for alt in recommendations.alternatives %}
+                            <tr>
+                                <td class="fw-bold">{{ alt.registration_number }}</td>
+                                <td>{{ alt.vehicle_type_code }}</td>
+                                <td>{{ alt.distance_km }} km</td>
+                                <td>{{ alt.estimated_travel_time_minutes }}m</td>
+                                <td><span class="badge bg-secondary">{{ alt.final_score }}</span></td>
+                                <td>
+                                    {% if emergency.current_status in ["SUBMITTED", "UNDER_REVIEW", "SEARCHING_VEHICLES"] %}
+                                    <form action="/dispatch/emergencies/{{ emergency.id }}/assign" method="POST" class="d-inline">
+                                        <input type="hidden" name="vehicle_id" value="{{ alt.vehicle_id }}">
+                                        <input type="hidden" name="is_override" value="true">
+                                        <input type="hidden" name="override_reason" value="Selected alternative eligible vehicle">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary py-0">Select</button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dispatcher Override Modal -->
+<div class="modal fade" id="overrideModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/dispatch/emergencies/{{ emergency.id }}/assign" method="POST">
+                <input type="hidden" name="is_override" value="true">
+                <div class="modal-header bg-warning-subtle">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-shield-exclamation me-2"></i> Dispatcher Override Assignment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">
+                        Manual dispatcher override bypasses automated algorithmic scoring.
+                        All override actions are permanently logged in the audit trail.
+                    </p>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Select Vehicle to Dispatch</label>
+                        <select name="vehicle_id" class="form-select" required>
+                            {% for v in all_available_vehicles %}
+                            <option value="{{ v.id }}">{{ v.registration_number }} - {{ v.vehicle_type.name }} ({{ v.make }} {{ v.model }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Mandatory Override Justification Reason</label>
+                        <textarea name="override_reason" class="form-control" rows="3" placeholder="Explain why the algorithmic recommendation was overridden (e.g. Specialized hospital pre-notification, road closure, etc.)" required minlength="5"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning fw-semibold">Log Reason & Confirm Override</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const pickupLat = {{ emergency.pickup_latitude }};
+    const pickupLon = {{ emergency.pickup_longitude }};
+    const map = EmergencyMap.createMap("detail-map", pickupLat, pickupLon, 13);
+
+    // Emergency Marker
+    L.marker([pickupLat, pickupLon], { icon: EmergencyMap.getEmergencyIcon() })
+        .addTo(map)
+        .bindPopup("<b>Emergency Pickup</b>")
+        .openPopup();
+
+    {% if recommendations.recommended_vehicle and recommendations.recommended_vehicle.latitude %}
+    const vLat = {{ recommendations.recommended_vehicle.latitude }};
+    const vLon = {{ recommendations.recommended_vehicle.longitude }};
+    
+    L.marker([vLat, vLon], { icon: EmergencyMap.getAmbulanceIcon() })
+        .addTo(map)
+        .bindPopup("<b>Recommended Vehicle: {{ recommendations.recommended_vehicle.registration_number }}</b>");
+
+    // Route line
+    L.polyline([[vLat, vLon], [pickupLat, pickupLon]], {
+        color: '#0d6efd',
+        weight: 4,
+        dashArray: '5, 8'
+    }).addTo(map);
+
+    map.fitBounds([[vLat, vLon], [pickupLat, pickupLon]], { padding: [40, 40] });
+    {% endif %}
+});
+</script>
+{% endblock %}

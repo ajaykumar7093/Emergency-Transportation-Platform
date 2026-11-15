@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Trail Logs - CAD Rescue{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h4 class="fw-bold mb-1">System Operational & Security Audit Logs</h4>
+        <p class="text-muted small mb-0">Immutable chronological record of dispatch overrides, allocations, and administrative actions</p>
+    </div>
+</div>
+
+<div class="card border shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-custom table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Timestamp (UTC)</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Target Resource</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td class="font-monospace small">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            {% if log.user %}
+                                <span class="fw-semibold">{{ log.user.full_name }}</span>
+                                <small class="text-muted d-block">{{ log.user.email }}</small>
+                            {% else %}
+                                <span class="text-muted">System Automator</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge 
+                                {% if 'OVERRIDE' in log.action %}bg-warning text-dark
+                                {% elif 'ASSIGN' in log.action %}bg-primary
+                                {% elif 'CANCEL' in log.action %}bg-danger
+                                {% else %}bg-secondary{% endif %} font-monospace">
+                                {{ log.action }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if log.resource_type %}
+                            <span class="small font-monospace">{{ log.resource_type }} #{{ log.resource_id }}</span>
+                            {% else %}
+                            <span class="text-muted small">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if log.details_json %}
+                            <span class="small text-muted font-monospace">{{ log.details_json | tojson }}</span>
+                            {% else %}
+                            <span class="text-muted small">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted">No audit logs recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

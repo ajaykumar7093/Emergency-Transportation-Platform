@@ -1,0 +1,74 @@
+<div class="app-sidebar d-flex flex-column p-3">
+    <div class="d-flex align-items-center gap-2 mb-4 px-2">
+        <i class="bi bi-hospital fs-3 text-primary"></i>
+        <div>
+            <h6 class="mb-0 text-white fw-bold">CAD RESCUE</h6>
+            <small class="text-secondary" style="font-size: 0.75rem;">FLEET DISPATCH OS</small>
+        </div>
+    </div>
+
+    <ul class="nav nav-pills flex-column mb-auto">
+        {% if current_user.has_role("admin") or current_user.has_role("dispatcher") %}
+        <li class="nav-item">
+            <a href="/dispatch" class="nav-link {% if request.url.path == '/dispatch' %}active{% endif %}">
+                <i class="bi bi-broadcast"></i> Dispatch Console
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="/admin/fleet" class="nav-link {% if request.url.path == '/admin/fleet' %}active{% endif %}">
+                <i class="bi bi-truck"></i> Vehicle Fleet
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="/admin/analytics" class="nav-link {% if request.url.path == '/admin/analytics' %}active{% endif %}">
+                <i class="bi bi-graph-up"></i> Analytics & KPIs
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="/admin/audit-logs" class="nav-link {% if request.url.path == '/admin/audit-logs' %}active{% endif %}">
+                <i class="bi bi-journal-text"></i> Audit Trails
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="/admin/integrations" class="nav-link {% if request.url.path == '/admin/integrations' %}active{% endif %}">
+                <i class="bi bi-hdd-network"></i> Integrations & APIs
+            </a>
+        </li>
+        {% endif %}
+
+        {% if current_user.has_role("provider") %}
+        <li class="nav-item">
+            <a href="/provider/dashboard" class="nav-link {% if request.url.path == '/provider/dashboard' %}active{% endif %}">
+                <i class="bi bi-building"></i> Provider Portal
+            </a>
+        </li>
+        {% endif %}
+
+        {% if current_user.has_role("driver") %}
+        <li class="nav-item">
+            <a href="/driver/dashboard" class="nav-link {% if request.url.path == '/driver/dashboard' %}active{% endif %}">
+                <i class="bi bi-compass"></i> Driver Console
+            </a>
+        </li>
+        {% endif %}
+
+        {% if current_user.has_role("user") %}
+        <li class="nav-item">
+            <a href="/dashboard" class="nav-link {% if request.url.path == '/dashboard' %}active{% endif %}">
+                <i class="bi bi-house"></i> Requester Home
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="/emergency/new" class="nav-link text-white fw-bold bg-danger my-2 text-center justify-content-center">
+                <i class="bi bi-exclamation-octagon-fill"></i> REQUEST AMBULANCE
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+
+    <hr class="border-secondary my-3">
+    <div class="px-2 small text-secondary">
+        <div>Role: <span class="badge bg-secondary">{{ current_user.role_names[0] | upper }}</span></div>
+        <div class="mt-1 text-truncate">{{ current_user.email }}</div>
+    </div>
+</div>
