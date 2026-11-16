@@ -1,81 +1,70 @@
 {% extends "base.html" %}
 
-{% block title %}Fleet Registry — Rajya Raksha CAD-OS{% endblock %}
+{% block title %}Fleet Registry — Emergency Transportation Platform{% endblock %}
 
 {% block content %}
 {% set active_page = "provider-fleet" %}
 
-<div class="px-gutter-desktop py-space-md space-y-space-md max-w-[1920px] mx-auto select-none">
-    <div class="w-full bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex items-center justify-between">
-        <div class="flex items-center gap-space-md">
-            <div class="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-md">
+<div class="max-w-7xl mx-auto py-6 space-y-6">
+    
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-2xl">local_shipping</span>
             </div>
             <div>
-                <h1 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">
-                    Emergency Fleet Registry
-                </h1>
-                <p class="font-body-sm text-body-sm text-on-surface-variant">
-                    Total active registered emergency vehicles: {{ vehicles | length }}
+                <h1 class="text-2xl font-bold text-slate-900">Fleet Registry</h1>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Central database of all registered ambulances, equipment types, and availability status.
                 </p>
             </div>
         </div>
-        <a href="/provider/dashboard" class="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold shadow transition-all flex items-center gap-1">
+        <a href="/provider/dashboard" class="py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition-all">
             <span class="material-symbols-outlined text-base">dashboard</span>
             <span>Provider Fleet Console</span>
         </a>
     </div>
 
     <!-- Fleet Registry Table -->
-    <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30">
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="w-full text-left font-body-sm">
+            <table class="w-full text-left text-xs">
                 <thead>
-                    <tr class="border-b border-outline-variant/20 text-on-surface-variant font-label-sm uppercase">
-                        <th class="py-2.5 px-3">Registration Plate</th>
-                        <th class="py-2.5 px-3">Type</th>
-                        <th class="py-2.5 px-3">Make &amp; Model</th>
-                        <th class="py-2.5 px-3">Capacity</th>
-                        <th class="py-2.5 px-3">Provider Organization</th>
-                        <th class="py-2.5 px-3">Operational</th>
-                        <th class="py-2.5 px-3">Availability</th>
-                        <th class="py-2.5 px-3">Assigned Driver</th>
+                    <tr class="border-b border-slate-200 text-slate-500 uppercase font-bold text-[10px]">
+                        <th class="py-3 px-3">Registration Plate</th>
+                        <th class="py-3 px-3">Vehicle Type</th>
+                        <th class="py-3 px-3">Make &amp; Model</th>
+                        <th class="py-3 px-3">Capacity</th>
+                        <th class="py-3 px-3">Provider Organization</th>
+                        <th class="py-3 px-3">Status</th>
+                        <th class="py-3 px-3">Assigned Driver</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-outline-variant/10">
+                <tbody class="divide-y divide-slate-100">
                     {% for v in vehicles %}
-                    <tr class="hover:bg-surface-container-low transition-colors">
-                        <td class="py-3 px-3 font-mono font-bold text-primary">{{ v.registration_number }}</td>
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 font-mono font-bold text-sky-700">{{ v.registration_number }}</td>
                         <td class="py-3 px-3">
-                            <span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm font-bold">
+                            <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 font-bold text-[11px]">
                                 {{ v.vehicle_type.code }}
                             </span>
-                            <span class="text-xs text-on-surface-variant ml-1">{{ v.vehicle_type.name }}</span>
+                            <span class="text-xs text-slate-500 ml-1">{{ v.vehicle_type.name }}</span>
                         </td>
-                        <td class="py-3 px-3 font-medium">{{ v.make }} {{ v.model }} ({{ v.year }})</td>
-                        <td class="py-3 px-3 text-on-surface-variant">{{ v.passenger_capacity }} Patient(s)</td>
-                        <td class="py-3 px-3">{{ v.provider.organization_name if v.provider else 'Apex EMS' }}</td>
+                        <td class="py-3 px-3 font-medium text-slate-800">{{ v.make }} {{ v.model }}</td>
+                        <td class="py-3 px-3 text-slate-600">{{ v.passenger_capacity }} Patient(s)</td>
+                        <td class="py-3 px-3 text-slate-700">{{ v.provider.organization_name if v.provider else 'City EMS' }}</td>
                         <td class="py-3 px-3">
-                            <span class="px-2 py-0.5 rounded font-label-sm text-label-sm font-bold {% if v.operational_status == 'ACTIVE' %}bg-primary-fixed text-on-primary-fixed{% else %}bg-secondary-fixed text-on-secondary-fixed{% endif %}">
-                                {{ v.operational_status }}
-                            </span>
-                        </td>
-                        <td class="py-3 px-3">
-                            <span class="px-2 py-0.5 rounded font-label-sm text-label-sm font-bold {% if v.availability_status == 'AVAILABLE' %}bg-primary text-on-primary{% elif v.availability_status in ['ASSIGNED', 'EN_ROUTE'] %}bg-secondary text-on-secondary{% else %}bg-surface-container-high text-on-surface-variant{% endif %}">
+                            <span class="px-2.5 py-1 rounded-full font-bold text-[10px] {% if v.availability_status == 'AVAILABLE' %}bg-emerald-100 text-emerald-800{% elif v.availability_status in ['ASSIGNED', 'EN_ROUTE'] %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-600{% endif %}">
                                 {{ v.availability_status }}
                             </span>
                         </td>
-                        <td class="py-3 px-3">
-                            {% if v.current_driver and v.current_driver.user %}
-                                <span class="font-medium text-on-surface">{{ v.current_driver.user.full_name }}</span>
-                            {% else %}
-                                <span class="text-on-surface-variant text-xs italic">Unassigned</span>
-                            {% endif %}
+                        <td class="py-3 px-3 font-medium text-slate-800">
+                            {{ v.current_driver.user.full_name if v.current_driver and v.current_driver.user else 'Unassigned' }}
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="8" class="py-8 text-center text-on-surface-variant">
+                        <td colspan="7" class="py-8 text-center text-slate-400">
                             No emergency vehicles registered in the platform registry.
                         </td>
                     </tr>
@@ -84,5 +73,6 @@
             </table>
         </div>
     </div>
+
 </div>
 {% endblock %}

@@ -1,466 +1,322 @@
 {% extends "base.html" %}
 
-{% block title %}Sarathi Driver &amp; Paramedic HUD — Rajya Raksha CAD-OS{% endblock %}
+{% block title %}Driver &amp; Paramedic Console — Emergency Transportation Platform{% endblock %}
 
 {% block content %}
 {% set active_page = "driver-hud" %}
 
-<div class="px-gutter-desktop py-space-md space-y-space-md max-w-[1920px] mx-auto select-none">
-    <!-- Header: Driver & Paramedic Console Authority Strip -->
-    <div class="w-full bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-col xl:flex-row xl:items-center justify-between gap-space-md">
-        <!-- Left: Unit Profile & Status -->
-        <div class="flex flex-wrap items-center gap-space-md">
-            <div class="flex items-center gap-space-sm bg-primary-container/10 px-3.5 py-2 rounded-lg">
-                <span class="material-symbols-outlined text-primary text-[28px]">ambulance</span>
-                <div class="flex flex-col">
-                    <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Tactical Cab</span>
-                    <h1 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">
-                        Driver &amp; Paramedic Console
-                    </h1>
-                </div>
-                <span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-on-surface-variant ml-1 font-semibold">
-                    DL: {{ driver.license_number }}
-                </span>
+<div class="max-w-6xl mx-auto py-6 space-y-6">
+    
+    <!-- Top Driver Authority Header -->
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl">ambulance</span>
             </div>
-
-            <div class="h-8 w-px bg-outline-variant/30 hidden sm:block"></div>
-
-            <div class="flex flex-col">
-                <div class="flex items-center gap-space-xs">
-                    <span class="w-2.5 h-2.5 rounded-full {% if driver.is_on_duty %}bg-primary animate-ping{% else %}bg-outline{% endif %}"></span>
-                    <span class="font-label-sm text-label-sm uppercase tracking-widest font-bold {% if driver.is_on_duty %}text-primary{% else %}text-outline{% endif %}">
-                        STATUS: {{ 'ACTIVE ON-DUTY' if driver.is_on_duty else 'OFF-DUTY STANDBY' }}
-                    </span>
-                    <span class="font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold {% if driver.is_on_duty %}bg-primary-fixed text-on-primary-fixed{% else %}bg-surface-container-high text-on-surface-variant{% endif %}">
-                        STAGE {{ '6/12' if active_assignment else 'STANDBY' }}
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-xl font-bold text-slate-900">{{ 'Driver & Paramedic Console' | safe }}</h1>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {% if driver.is_on_duty %}bg-emerald-100 text-emerald-800{% else %}bg-slate-100 text-slate-600{% endif %}">
+                        {{ 'ON DUTY' if driver.is_on_duty else 'OFF DUTY' }}
                     </span>
                 </div>
-                <div class="flex items-center gap-space-xs mt-0.5">
-                    <span class="font-label-sm text-label-sm text-on-surface-variant">CREW:</span>
-                    <span class="font-label-md text-label-md text-on-surface font-semibold tracking-wider">
-                        {{ current_user.full_name }} (Paramedic Lead)
-                    </span>
-                </div>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Driver: <strong>{{ current_user.full_name }}</strong> &bull; License: <span class="font-mono">{{ driver.license_number }}</span>
+                </p>
             </div>
         </div>
 
-        <!-- Right: Telemetry Sensors & Duty Toggle -->
-        <div class="flex flex-wrap items-center gap-space-sm">
-            <!-- Duty Toggle Form -->
+        <!-- Duty Toggle & Beacon -->
+        <div class="flex items-center gap-3">
             <form action="/driver/duty" method="POST" class="inline">
                 <input type="hidden" name="is_on_duty" value="{{ 'false' if driver.is_on_duty else 'true' }}">
                 {% if driver.is_on_duty %}
-                <button type="submit" class="px-4 py-2 rounded-lg bg-error hover:bg-error-container text-on-error hover:text-on-error-container font-label-md text-label-md font-bold shadow-sm transition-all flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-[18px]">power_settings_new</span>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition-all">
+                    <span class="material-symbols-outlined text-base">power_settings_new</span>
                     <span>Go Off Duty</span>
                 </button>
                 {% else %}
-                <button type="submit" class="px-4 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-bold shadow-sm transition-all flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition-all">
+                    <span class="material-symbols-outlined text-base">play_arrow</span>
                     <span>Go On Duty</span>
                 </button>
                 {% endif %}
             </form>
 
-            <!-- NavIC Lock -->
-            <div class="flex items-center gap-space-xs px-3 py-1.5 rounded-lg bg-surface-container-low shadow-sm">
-                <span class="material-symbols-outlined text-primary text-[18px]">satellite_alt</span>
-                <div class="flex flex-col">
-                    <span class="font-label-sm text-label-sm text-on-surface-variant leading-none">GPS NavIC RTK</span>
-                    <span class="font-label-md text-label-md text-on-surface font-semibold leading-tight">14 Sats <span class="text-primary font-bold">(±0.06m)</span></span>
-                </div>
-            </div>
+            <button type="button" onclick="DriverBeacon.requestPermissionAndStart()"
+                class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5"
+                title="Broadcast GPS coordinates">
+                <span class="material-symbols-outlined text-base text-sky-600">my_location</span>
+                <span>Sync GPS</span>
+            </button>
+        </div>
 
-            <!-- Corridor Signal Override -->
-            <div class="flex items-center gap-space-xs px-3 py-1.5 rounded-lg bg-secondary-container/10 shadow-sm">
-                <span class="material-symbols-outlined text-secondary text-[20px]">traffic</span>
-                <div class="flex flex-col">
-                    <div class="flex items-center gap-1">
-                        <span class="font-label-sm text-label-sm text-secondary font-bold uppercase">Green Corridor</span>
-                        <span class="font-label-sm text-label-sm bg-secondary text-on-secondary px-1.5 rounded font-semibold uppercase">ACTIVE</span>
-                    </div>
-                    <span class="font-label-md text-label-md text-on-surface font-semibold leading-tight">14 Signals Overridden</span>
-                </div>
-            </div>
+    </div>
 
-            <!-- Cab Clock -->
-            <div class="hidden 2xl:flex items-center gap-2 pl-2">
-                <div class="flex flex-col text-right">
-                    <span class="font-label-lg text-label-lg font-bold text-on-surface font-mono" id="cab-clock">14:38:22 IST</span>
-                    <span class="font-label-sm text-label-sm text-primary">CAB TELEMATICS NORMAL</span>
-                </div>
-            </div>
+    <!-- GPS Status Strip -->
+    <div class="bg-white rounded-xl p-3 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+        <div class="flex items-center gap-2">
+            <span id="beacon-status-indicator" class="w-2.5 h-2.5 rounded-full {% if driver.is_on_duty %}bg-emerald-500 animate-pulse{% else %}bg-slate-300{% endif %}"></span>
+            <span id="beacon-status-text" class="font-bold text-slate-800">
+                {% if driver.is_on_duty %}Live GPS Telemetry Active{% else %}GPS Sensor Inactive (Off Duty){% endif %}
+            </span>
+            <span class="text-slate-400 font-mono text-[11px]" id="beacon-live-coords">28.6328° N, 77.2197° E</span>
+        </div>
+        <div class="flex items-center gap-2 text-slate-500 font-mono text-[11px]" id="cab-clock">
+            IST --:--:--
         </div>
     </div>
 
-    <!-- GPS Telemetry Sensor Status Card -->
-    <div class="w-full bg-surface-container-lowest rounded-xl p-space-sm shadow-sm border border-outline-variant/30 flex flex-col md:flex-row items-center justify-between gap-space-sm">
-        <div class="flex items-center gap-space-md">
-            <div id="beacon-status-indicator" class="w-3.5 h-3.5 rounded-full {% if driver.is_on_duty %}bg-primary animate-ping{% else %}bg-outline{% endif %}"></div>
-            <div>
-                <span id="beacon-status-text" class="font-label-md text-label-md font-bold uppercase tracking-wider {% if driver.is_on_duty %}text-primary{% else %}text-outline{% endif %}">
-                    {% if driver.is_on_duty %}TRANSMITTING LIVE GPS SENSOR TELEMETRY{% else %}SENSOR STANDBY (OFF-DUTY){% endif %}
-                </span>
-                <div class="font-label-sm text-label-sm text-on-surface-variant font-mono">
-                    Coords: <span id="beacon-live-coords" class="text-on-surface font-bold">28.6328° N, 77.2197° E</span> &bull;
-                    Speed: <span id="beacon-speed" class="text-on-surface font-bold">64 km/h</span> &bull;
-                    Transmit: <span id="beacon-last-time" class="text-primary font-bold">Live Stream</span>
-                </div>
-            </div>
-        </div>
-        <button type="button" onclick="DriverBeacon.requestPermissionAndStart()"
-            class="px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold transition-all flex items-center gap-1 border border-outline-variant/30">
-            <span class="material-symbols-outlined text-[16px]">my_location</span>
-            <span>Re-verify GPS Sensor</span>
-        </button>
-    </div>
-
-    <!-- LARGE TACTICAL TOUCHSCREEN ACTION BAR (Milestone Progression) -->
+    <!-- ACTIVE EMERGENCY MISSION WORKSPACE -->
     {% if active_assignment %}
     {% set emg = active_assignment.emergency %}
     {% set trip = active_assignment.trip %}
-    <section class="w-full bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-space-sm shadow-md overflow-x-auto border border-outline-variant/30">
-        <div class="min-w-[1080px] grid grid-cols-7 gap-space-sm items-center">
+
+    <!-- Touch-Friendly Step Progression Buttons -->
+    <div class="bg-white rounded-2xl p-5 border-2 border-sky-500 shadow-sm space-y-4">
+        
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-red-600 block">Active Assignment</span>
+                <h2 class="text-lg font-bold text-slate-900">{{ emg.category.name }} (#{{ emg.tracking_code }})</h2>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 font-mono font-bold text-xs">
+                Status: {{ trip.status if trip else 'ASSIGNED' }}
+            </span>
+        </div>
+
+        <!-- 6 Step Progression Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center text-xs">
+            
             <!-- Step 1: Acknowledged -->
-            <div class="flex flex-col items-center justify-center p-3 rounded-lg bg-primary-container/10 text-primary opacity-90">
-                <div class="flex items-center gap-1">
-                    <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                    <span class="font-label-sm text-label-sm uppercase font-semibold">1. ACKNOWLEDGED</span>
-                </div>
-                <span class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 font-mono">CONFIRMED</span>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                <span class="material-symbols-outlined block text-base mb-0.5">check_circle</span>
+                <span>1. Acknowledged</span>
             </div>
 
-            <!-- Step 2: Dispatched -->
-            <div class="flex flex-col items-center justify-center p-3 rounded-lg bg-primary-container/10 text-primary opacity-90">
-                <div class="flex items-center gap-1">
-                    <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                    <span class="font-label-sm text-label-sm uppercase font-semibold">2. DISPATCHED</span>
-                </div>
-                <span class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5 font-mono">{{ active_assignment.assigned_at.strftime('%H:%M:%S') }}</span>
-            </div>
-
-            <!-- Step 3: En Route to Pickup -->
+            <!-- Step 2: En Route to Scene -->
             {% if trip and trip.status == 'EN_ROUTE_TO_PICKUP' %}
-            <div class="flex flex-col items-center justify-center p-3.5 rounded-lg bg-secondary text-on-secondary shadow-lg shadow-secondary/30 relative overflow-hidden">
-                <span class="absolute inset-0 bg-white/10 animate-pulse pointer-events-none"></span>
-                <div class="flex items-center gap-1.5 z-10">
-                    <span class="material-symbols-outlined text-[20px] animate-spin" style="animation-duration: 4s;">navigation</span>
-                    <span class="font-label-md text-label-md uppercase font-bold tracking-wider">3. EN ROUTE PICKUP</span>
-                </div>
-                <div class="flex items-center gap-1 mt-0.5 z-10">
-                    <span class="font-headline-sm text-headline-sm font-extrabold tracking-tight">ETA 03:12</span>
-                    <span class="font-label-sm text-label-sm uppercase opacity-90">MIN</span>
-                </div>
+            <div class="p-3 rounded-xl bg-sky-600 text-white font-bold shadow-md animate-pulse">
+                <span class="material-symbols-outlined block text-base mb-0.5">navigation</span>
+                <span>2. Driving to Scene</span>
+            </div>
+            {% elif trip and trip.status in ['ARRIVED_AT_PICKUP', 'PATIENT_ONBOARD', 'EN_ROUTE_TO_DESTINATION', 'COMPLETED'] %}
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                <span class="material-symbols-outlined block text-base mb-0.5">check_circle</span>
+                <span>2. Driven to Scene</span>
             </div>
             {% else %}
             <form action="/driver/trip/{{ trip.id }}/advance" method="POST" class="w-full">
                 <input type="hidden" name="next_status" value="EN_ROUTE_TO_PICKUP">
-                <button type="submit" class="w-full flex flex-col items-center justify-center p-3 rounded-lg bg-surface-container-high hover:bg-primary hover:text-on-primary text-on-surface shadow-sm transition-all active:scale-95 group">
-                    <span class="font-label-sm text-label-sm uppercase font-bold">3. START EN ROUTE</span>
-                    <span class="font-label-sm text-label-sm text-on-surface-variant group-hover:text-on-primary/80 mt-0.5">TAP TO ROLL</span>
+                <button type="submit" class="w-full p-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm transition-all">
+                    <span>2. Start Driving</span>
                 </button>
             </form>
             {% endif %}
 
-            <!-- Step 4: Arrived at Scene -->
+            <!-- Step 3: Arrived on Scene -->
             {% if trip and trip.status == 'ARRIVED_AT_PICKUP' %}
-            <div class="flex flex-col items-center justify-center p-3.5 rounded-lg bg-secondary text-on-secondary shadow-lg">
-                <span class="font-label-md text-label-md uppercase font-bold tracking-wide">4. ON SCENE</span>
-                <span class="font-label-sm text-label-sm font-mono mt-0.5">ARRIVED</span>
+            <div class="p-3 rounded-xl bg-sky-600 text-white font-bold shadow-md">
+                <span class="material-symbols-outlined block text-base mb-0.5">location_on</span>
+                <span>3. On Scene</span>
+            </div>
+            {% elif trip and trip.status in ['PATIENT_ONBOARD', 'EN_ROUTE_TO_DESTINATION', 'COMPLETED'] %}
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                <span class="material-symbols-outlined block text-base mb-0.5">check_circle</span>
+                <span>3. Arrived Scene</span>
             </div>
             {% elif trip and trip.status == 'EN_ROUTE_TO_PICKUP' %}
             <form action="/driver/trip/{{ trip.id }}/advance" method="POST" class="w-full">
                 <input type="hidden" name="next_status" value="ARRIVED_AT_PICKUP">
-                <button type="submit" class="w-full flex flex-col items-center justify-center p-3.5 rounded-lg bg-secondary-container text-on-secondary shadow-md hover:bg-secondary transition-all active:scale-95 group">
-                    <div class="flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[20px]">location_on</span>
-                        <span class="font-label-md text-label-md uppercase font-bold tracking-wide">4. ARRIVED SCENE</span>
-                    </div>
-                    <span class="font-label-sm text-label-sm text-on-secondary/90 mt-0.5 uppercase tracking-wider font-semibold">TAP TO CONFIRM</span>
+                <button type="submit" class="w-full p-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-sm transition-all">
+                    <span>3. Arrived Scene</span>
                 </button>
             </form>
             {% else %}
-            <div class="flex flex-col items-center justify-center p-3 rounded-lg bg-surface-container-low text-on-surface-variant opacity-60">
-                <span class="font-label-sm text-label-sm uppercase font-semibold">4. ARRIVED SCENE</span>
-                <span class="font-label-sm text-label-sm mt-0.5">QUEUED</span>
+            <div class="p-3 rounded-xl bg-slate-50 text-slate-400">
+                <span>3. Arrive Scene</span>
             </div>
             {% endif %}
 
-            <!-- Step 5: Patient Onboard -->
+            <!-- Step 4: Patient Onboard -->
             {% if trip and trip.status == 'PATIENT_ONBOARD' %}
-            <div class="flex flex-col items-center justify-center p-3.5 rounded-lg bg-secondary text-on-secondary shadow-lg">
-                <span class="font-label-md text-label-md uppercase font-bold tracking-wide">5. PATIENT ONBOARD</span>
-                <span class="font-label-sm text-label-sm font-mono mt-0.5">SECURED</span>
+            <div class="p-3 rounded-xl bg-sky-600 text-white font-bold shadow-md">
+                <span class="material-symbols-outlined block text-base mb-0.5">personal_injury</span>
+                <span>4. Patient Onboard</span>
+            </div>
+            {% elif trip and trip.status in ['EN_ROUTE_TO_DESTINATION', 'COMPLETED'] %}
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                <span class="material-symbols-outlined block text-base mb-0.5">check_circle</span>
+                <span>4. Patient Inside</span>
             </div>
             {% elif trip and trip.status == 'ARRIVED_AT_PICKUP' %}
             <form action="/driver/trip/{{ trip.id }}/advance" method="POST" class="w-full">
                 <input type="hidden" name="next_status" value="PATIENT_ONBOARD">
-                <button type="submit" class="w-full flex flex-col items-center justify-center p-3.5 rounded-lg bg-primary-container text-on-primary shadow-md hover:bg-primary transition-all active:scale-95">
-                    <div class="flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[20px]">personal_injury</span>
-                        <span class="font-label-md text-label-md uppercase font-bold tracking-wide">5. BOARD PATIENT</span>
-                    </div>
-                    <span class="font-label-sm text-label-sm text-on-primary/90 mt-0.5 uppercase tracking-wider font-semibold">TAP WHEN ONBOARD</span>
+                <button type="submit" class="w-full p-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm transition-all">
+                    <span>4. Patient Inside</span>
                 </button>
             </form>
             {% else %}
-            <div class="flex flex-col items-center justify-center p-3 rounded-lg bg-surface-container-low text-on-surface-variant opacity-60">
-                <span class="font-label-sm text-label-sm uppercase font-semibold">5. PATIENT ONBOARD</span>
-                <span class="font-label-sm text-label-sm mt-0.5">QUEUED</span>
+            <div class="p-3 rounded-xl bg-slate-50 text-slate-400">
+                <span>4. Patient Onboard</span>
             </div>
             {% endif %}
 
-            <!-- Step 6: Transit to Hospital -->
+            <!-- Step 5: Transit to Hospital -->
             {% if trip and trip.status == 'EN_ROUTE_TO_DESTINATION' %}
-            <div class="flex flex-col items-center justify-center p-3.5 rounded-lg bg-secondary text-on-secondary shadow-lg">
-                <span class="font-label-md text-label-md uppercase font-bold tracking-wide">6. TRANSIT ED</span>
-                <span class="font-label-sm text-label-sm font-mono mt-0.5">ROLLING TO ER</span>
+            <div class="p-3 rounded-xl bg-sky-600 text-white font-bold shadow-md animate-pulse">
+                <span class="material-symbols-outlined block text-base mb-0.5">local_hospital</span>
+                <span>5. To Hospital</span>
+            </div>
+            {% elif trip and trip.status == 'COMPLETED' %}
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                <span class="material-symbols-outlined block text-base mb-0.5">check_circle</span>
+                <span>5. Transit Done</span>
             </div>
             {% elif trip and trip.status == 'PATIENT_ONBOARD' %}
             <form action="/driver/trip/{{ trip.id }}/advance" method="POST" class="w-full">
                 <input type="hidden" name="next_status" value="EN_ROUTE_TO_DESTINATION">
-                <button type="submit" class="w-full flex flex-col items-center justify-center p-3.5 rounded-lg bg-primary-container text-on-primary shadow-md hover:bg-primary transition-all active:scale-95">
-                    <div class="flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[20px]">local_hospital</span>
-                        <span class="font-label-md text-label-md uppercase font-bold tracking-wide">6. TRANSIT ER</span>
-                    </div>
-                    <span class="font-label-sm text-label-sm text-on-primary/90 mt-0.5 uppercase tracking-wider font-semibold">START TRANSIT</span>
+                <button type="submit" class="w-full p-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm transition-all">
+                    <span>5. Drive to ER</span>
                 </button>
             </form>
             {% else %}
-            <div class="flex flex-col items-center justify-center p-3 rounded-lg bg-surface-container-low text-on-surface-variant opacity-60">
-                <span class="font-label-sm text-label-sm uppercase font-semibold">6. TRANSIT ED</span>
-                <span class="font-label-sm text-label-sm mt-0.5">STANDBY</span>
+            <div class="p-3 rounded-xl bg-slate-50 text-slate-400">
+                <span>5. Drive to ER</span>
             </div>
             {% endif %}
 
-            <!-- Step 7: Handoff at ED -->
+            <!-- Step 6: Complete Mission -->
             {% if trip and trip.status == 'EN_ROUTE_TO_DESTINATION' %}
             <form action="/driver/trip/{{ trip.id }}/advance" method="POST" class="w-full">
                 <input type="hidden" name="next_status" value="COMPLETED">
-                <button type="submit" class="w-full flex flex-col items-center justify-center p-3.5 rounded-lg bg-primary text-on-primary shadow-md hover:bg-primary-container transition-all active:scale-95">
-                    <div class="flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[20px]">done_all</span>
-                        <span class="font-label-md text-label-md uppercase font-bold tracking-wide">7. COMPLETE MISSION</span>
-                    </div>
-                    <span class="font-label-sm text-label-sm text-on-primary/90 mt-0.5 uppercase tracking-wider font-semibold">ED HANDOFF</span>
+                <button type="submit" class="w-full p-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition-all">
+                    <span>6. Complete Trip</span>
                 </button>
             </form>
+            {% elif trip and trip.status == 'COMPLETED' %}
+            <div class="p-3 rounded-xl bg-emerald-100 text-emerald-800 font-bold">
+                <span>6. Handed Over</span>
+            </div>
             {% else %}
-            <div class="flex flex-col items-center justify-center p-3 rounded-lg bg-surface-container-low text-on-surface-variant opacity-60">
-                <span class="font-label-sm text-label-sm uppercase font-semibold">7. HANDOFF ED</span>
-                <span class="font-label-sm text-label-sm mt-0.5">FINAL NODE</span>
+            <div class="p-3 rounded-xl bg-slate-50 text-slate-400">
+                <span>6. Complete</span>
             </div>
             {% endif %}
+
         </div>
-    </section>
-    {% endif %}
 
-    <!-- SPLIT IN-CAB VIEW -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-md">
-        <!-- LEFT COLUMN: TURN-BY-TURN NAVIGATION & GREEN WAVE HUD (7 COLS) -->
-        <section class="lg:col-span-7 flex flex-col space-y-space-md">
-            <!-- Large Turn Indicator Tactical Banner -->
-            <div class="w-full bg-primary text-on-primary rounded-xl p-space-md shadow-md flex items-center justify-between relative overflow-hidden">
-                <div class="flex items-center gap-space-md">
-                    <div class="w-16 h-16 rounded-xl bg-surface-container-lowest/15 flex items-center justify-center shadow-inner flex-shrink-0">
-                        <span class="material-symbols-outlined text-[42px] text-on-primary">turn_right</span>
-                    </div>
-                    <div class="flex flex-col">
-                        <div class="flex items-center gap-2">
-                            <span class="font-label-sm text-label-sm bg-on-primary-container text-on-primary-fixed px-2 py-0.5 rounded font-bold uppercase">NEXT MANEUVER</span>
-                            <span class="font-label-sm text-label-sm opacity-90 font-medium">RADIAL CORRIDOR LINK</span>
-                        </div>
-                        <span class="font-headline-lg text-headline-lg font-bold tracking-tight text-on-primary mt-1">IN 240 METERS</span>
-                        <span class="font-headline-sm text-headline-sm font-semibold opacity-95">TURN RIGHT ONTO RADIAL ROAD 2</span>
-                    </div>
-                </div>
-                <div class="hidden sm:flex flex-col items-end text-right flex-shrink-0">
-                    <span class="font-label-sm text-label-sm opacity-80 uppercase">Lane Guidance</span>
-                    <div class="flex items-center gap-1 mt-1">
-                        <span class="w-6 h-8 rounded bg-on-primary/20 flex items-center justify-center font-label-md text-label-md">↑</span>
-                        <span class="w-6 h-8 rounded bg-secondary-container text-on-secondary flex items-center justify-center font-label-md text-label-md font-bold">↗</span>
-                        <span class="w-6 h-8 rounded bg-on-primary/20 flex items-center justify-center font-label-md text-label-md">→</span>
-                    </div>
-                    <span class="font-label-sm text-label-sm text-on-primary-container font-semibold mt-1">LANE 2 RESERVED FOR EMERGENCIES</span>
-                </div>
+    </div>
+
+    <!-- Map & Patient Info Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Live Route Navigation Map (7 Cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between text-xs">
+                <span class="font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-sky-600 text-lg">near_me</span>
+                    Tactical Incident Map
+                </span>
+                <span class="text-slate-400">Turn-by-turn guidance</span>
             </div>
-
-            <!-- Visual GPS HUD Container with Interactive Map -->
-            <div class="relative w-full h-[400px] xl:h-[460px] bg-surface-container-high rounded-xl overflow-hidden shadow-sm flex flex-col justify-between p-space-md border border-outline-variant/30">
-                <div id="driver-map" class="absolute inset-0 w-full h-full z-0"></div>
-
-                <!-- Top Map Controls -->
-                <div class="relative z-10 flex items-center justify-between w-full pointer-events-auto">
-                    <div class="flex items-center gap-2 bg-surface-container-lowest/90 backdrop-blur-md px-3 py-1.5 rounded-lg shadow-sm">
-                        <span class="w-2.5 h-2.5 rounded-full bg-primary animate-ping"></span>
-                        <span class="font-label-md text-label-md font-bold text-on-surface">RADIAL-2 CORRIDOR (CLEAR)</span>
-                        <span class="font-label-sm text-label-sm text-on-surface-variant font-medium">SPEED: 64 KM/H</span>
-                    </div>
-                    <button type="button" id="tts-toggle" class="flex items-center gap-1.5 bg-surface-container-lowest/90 backdrop-blur-md px-3 py-1.5 rounded-lg shadow-sm hover:bg-surface-container transition-all">
-                        <span class="material-symbols-outlined text-primary text-[18px]">volume_up</span>
-                        <span class="font-label-md text-label-md font-semibold text-on-surface">TTS Voice ON</span>
-                    </button>
-                </div>
-
-                <!-- Bottom Map Action Bar: Green Signal Sync -->
-                <div class="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pointer-events-auto">
-                    <div class="bg-surface-container-lowest/90 backdrop-blur-md px-3.5 py-2 rounded-lg shadow-sm flex items-center gap-3">
-                        <span class="material-symbols-outlined text-primary text-[22px]">flourescent</span>
-                        <div class="flex flex-col">
-                            <span class="font-label-sm text-label-sm uppercase font-bold text-primary">Signal #12 Sync</span>
-                            <span class="font-label-md text-label-md text-on-surface font-semibold">GREEN LOCKED FOR <span class="text-secondary font-bold">84s</span></span>
-                        </div>
-                    </div>
-                    <button type="button" class="flex items-center justify-center gap-2 bg-secondary text-on-secondary px-4 py-2.5 rounded-lg shadow-md hover:bg-secondary-container transition-all active:scale-95">
-                        <span class="material-symbols-outlined text-[18px]">alt_route</span>
-                        <span class="font-label-md text-label-md font-bold uppercase tracking-wide">Request Dynamic Detour</span>
-                    </button>
-                </div>
+            <div class="w-full h-[400px] rounded-xl overflow-hidden border border-slate-200 relative">
+                <div id="driver-map" class="w-full h-full" style="background: #e2e8f0;"></div>
             </div>
+        </div>
 
-            <!-- Next 3 Navigation Waypoints Sequence -->
-            <div class="w-full bg-surface-container-lowest/90 backdrop-blur-md rounded-xl p-space-md shadow-sm border border-outline-variant/30 space-y-space-sm">
-                <div class="flex items-center justify-between">
-                    <span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">Upcoming Corridor Waypoints</span>
-                    <span class="font-label-sm text-label-sm text-primary font-semibold">AI Automated Pathfinding Active</span>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-space-sm">
-                    <div class="bg-surface-container-low p-3 rounded-lg flex items-start gap-2.5">
-                        <div class="w-7 h-7 rounded-md bg-secondary/15 text-secondary flex items-center justify-center font-label-md text-label-md font-bold flex-shrink-0">1</div>
-                        <div class="flex flex-col min-w-0">
-                            <span class="font-label-md text-label-md font-bold text-on-surface truncate">Radial Rd 2 Junction</span>
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">240m • Signal #12</span>
-                            <span class="font-label-sm text-label-sm text-primary font-semibold mt-1">Preempt: Green Active</span>
-                        </div>
-                    </div>
-                    <div class="bg-surface-container-low p-3 rounded-lg flex items-start gap-2.5">
-                        <div class="w-7 h-7 rounded-md bg-surface-container-high text-on-surface flex items-center justify-center font-label-md text-label-md font-bold flex-shrink-0">2</div>
-                        <div class="flex flex-col min-w-0">
-                            <span class="font-label-md text-label-md font-bold text-on-surface truncate">Middle Circle Merge</span>
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">780m • Signal #13</span>
-                            <span class="font-label-sm text-label-sm text-primary font-semibold mt-1">Preempt: Queued 42s</span>
-                        </div>
-                    </div>
-                    <div class="bg-surface-container-low p-3 rounded-lg flex items-start gap-2.5">
-                        <div class="w-7 h-7 rounded-md bg-surface-container-high text-on-surface flex items-center justify-center font-label-md text-label-md font-bold flex-shrink-0">3</div>
-                        <div class="flex flex-col min-w-0">
-                            <span class="font-label-md text-label-md font-bold text-on-surface truncate">Block C Perimeter Gate</span>
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">1.4km • Destination Node</span>
-                            <span class="font-label-sm text-label-sm text-secondary font-semibold mt-1">Security Gate Unlocked</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <!-- Patient & Destination Details (5 Cols) -->
+        <div class="lg:col-span-5 space-y-4">
+            
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3 text-xs">
+                <span class="font-bold uppercase tracking-wider text-slate-700 block pb-2 border-b border-slate-100">
+                    Patient &amp; Location Details
+                </span>
 
-        <!-- RIGHT COLUMN: PATIENT TRIAGE & VITAL TELEMETRY SYNC (5 COLS) -->
-        <section class="lg:col-span-5 flex flex-col space-y-space-md">
-            {% if active_assignment %}
-            {% set emg = active_assignment.emergency %}
-            <!-- Patient Identity & Emergency Triage Header Card -->
-            <div class="w-full bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="font-label-sm text-label-sm bg-secondary-container/15 text-secondary px-2.5 py-1 rounded font-bold uppercase tracking-wider">
-                        {{ emg.priority.code }} PRIORITY // CODE 3
-                    </span>
-                    <span class="font-label-sm text-label-sm text-primary font-bold font-mono">
-                        {{ emg.tracking_code }}
-                    </span>
-                </div>
-                <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">
-                    {{ emg.category.name }}
-                </h3>
-                <p class="font-body-sm text-body-sm text-on-surface-variant">
-                    {{ emg.patient_condition or 'Immediate resuscitation and stabilization required on-scene.' }}
-                </p>
-
-                <div class="bg-surface-container-low p-3 rounded-lg space-y-1.5 text-body-sm">
-                    <div class="flex items-center justify-between">
-                        <span class="text-on-surface-variant">Caller:</span>
-                        <strong class="text-on-surface">{{ emg.caller_name }}</strong>
+                <div class="space-y-2.5">
+                    <div>
+                        <span class="text-slate-400 block text-[11px]">Caller Name:</span>
+                        <strong class="text-slate-800 text-sm block">{{ emg.caller_name }}</strong>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-on-surface-variant">Phone Callback:</span>
-                        <a href="tel:{{ emg.caller_phone }}" class="text-primary font-bold flex items-center gap-1 hover:underline">
+
+                    <div>
+                        <span class="text-slate-400 block text-[11px]">Caller Phone:</span>
+                        <a href="tel:{{ emg.caller_phone }}" class="text-sky-600 font-bold text-sm hover:underline flex items-center gap-1">
                             <span class="material-symbols-outlined text-base">call</span>
                             <span>{{ emg.caller_phone }}</span>
                         </a>
                     </div>
-                    <div class="flex items-start justify-between">
-                        <span class="text-on-surface-variant shrink-0">Pickup Location:</span>
-                        <span class="text-right font-medium text-on-surface pl-2">{{ emg.pickup_address }}</span>
-                    </div>
-                </div>
-            </div>
 
-            <!-- Live Paramedic Biosensor Monitor -->
-            <div class="w-full bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="font-label-sm text-label-sm uppercase font-bold text-tertiary">LifePak 15 Continuous Telemetry</span>
-                    <span class="font-label-sm text-label-sm text-primary font-bold flex items-center gap-1">
-                        <span class="w-2 h-2 rounded-full bg-primary animate-ping"></span> Live WebRTC &lt;18ms
-                    </span>
-                </div>
-                <div class="grid grid-cols-3 gap-2 text-center">
-                    <div class="bg-surface-container-low p-2.5 rounded-lg">
-                        <span class="font-label-sm text-[10px] text-on-surface-variant uppercase block">Heart Rate</span>
-                        <span class="font-headline-md text-headline-md text-error font-bold">112</span>
-                        <span class="font-label-sm text-[9px] text-error font-semibold block">Tachycardia</span>
+                    <div>
+                        <span class="text-slate-400 block text-[11px]">Pickup Location:</span>
+                        <span class="text-slate-800 font-medium block bg-slate-50 p-2.5 rounded-xl border border-slate-100 mt-1">
+                            {{ emg.pickup_address }}
+                        </span>
                     </div>
-                    <div class="bg-surface-container-low p-2.5 rounded-lg">
-                        <span class="font-label-sm text-[10px] text-on-surface-variant uppercase block">SpO2</span>
-                        <span class="font-headline-md text-headline-md text-secondary font-bold">93%</span>
-                        <span class="font-label-sm text-[9px] text-secondary font-semibold block">O2 Low</span>
+
+                    {% if emg.patient_condition %}
+                    <div>
+                        <span class="text-slate-400 block text-[11px]">Condition Notes:</span>
+                        <span class="text-red-700 font-semibold block">{{ emg.patient_condition }}</span>
                     </div>
-                    <div class="bg-surface-container-low p-2.5 rounded-lg">
-                        <span class="font-label-sm text-[10px] text-on-surface-variant uppercase block">BP Monitor</span>
-                        <span class="font-headline-md text-headline-md text-on-surface font-bold">146/90</span>
-                        <span class="font-label-sm text-[9px] text-on-surface-variant font-semibold block">Stage 1 HTN</span>
-                    </div>
+                    {% endif %}
                 </div>
 
-                <div class="pt-2">
-                    <a href="tel:108" class="w-full py-2.5 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-bold shadow transition-all flex items-center justify-center gap-2 text-decoration-none">
-                        <span class="material-symbols-outlined text-lg">medical_services</span>
-                        <span>Relay Vitals to Receiving ER Trauma Doctor</span>
+                <div class="pt-3 border-t border-slate-100">
+                    <a href="tel:{{ emg.caller_phone }}" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-base">call</span>
+                        <span>Call Caller / Patient</span>
                     </a>
                 </div>
             </div>
-            {% else %}
-            <!-- Standby Card -->
-            <div class="w-full bg-surface-container-lowest rounded-xl p-space-xl shadow-sm border border-outline-variant/30 text-center">
-                <div class="w-12 h-12 rounded-full bg-primary-fixed/40 flex items-center justify-center text-primary mx-auto mb-2">
-                    <span class="material-symbols-outlined text-2xl">local_shipping</span>
-                </div>
-                <h4 class="font-headline-sm text-headline-sm font-bold text-on-surface">No Active Incident Dispatched</h4>
-                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                    Your unit is registered as available in Sector 01. Central CAD dispatch will sound an audible alarm upon new assignment.
-                </p>
-            </div>
-            {% endif %}
 
-            <!-- Recent Trips History -->
-            <div class="w-full bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30">
-                <span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-surface block mb-2">
-                    Recent Completed Missions ({{ past_trips | length }})
-                </span>
-                <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                    {% for pt in past_trips %}
-                    <div class="flex items-center justify-between p-2 rounded bg-surface-container-low text-body-sm">
-                        <span class="font-mono font-bold text-primary">{{ pt.trip_number }}</span>
-                        <span class="text-xs text-on-surface-variant">{{ pt.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
-                        <span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-bold">
-                            {{ pt.status }}
-                        </span>
-                    </div>
-                    {% else %}
-                    <p class="text-on-surface-variant text-xs text-center py-2">No past completed trips yet.</p>
-                    {% endfor %}
+            <!-- Destination Hospital -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2 text-xs">
+                <span class="font-bold uppercase tracking-wider text-slate-700 block">Destination Hospital</span>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <span class="font-bold text-slate-800 block text-sm">City Central Emergency Trauma Center</span>
+                    <span class="text-slate-500 text-[11px]">Emergency Ward &bull; Cath Lab Active</span>
                 </div>
             </div>
-        </section>
+
+        </div>
+
     </div>
+
+    {% else %}
+    <!-- Standby Empty State -->
+    <div class="bg-white rounded-3xl p-10 border border-slate-200 shadow-sm text-center space-y-3">
+        <div class="w-16 h-16 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center mx-auto">
+            <span class="material-symbols-outlined text-3xl">local_taxi</span>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">No Active Mission Assigned</h3>
+        <p class="text-xs text-slate-500 max-w-sm mx-auto">
+            Your ambulance is ready and on standby. New dispatch assignments will appear here with instant sound alerts.
+        </p>
+    </div>
+    {% endif %}
+
+    <!-- Past Trips History Table -->
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm text-xs">
+        <span class="font-bold uppercase tracking-wider text-slate-700 block mb-3">
+            Recent Completed Trips ({{ past_trips | length }})
+        </span>
+        <div class="space-y-2 max-h-48 overflow-y-auto">
+            {% for pt in past_trips %}
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span class="font-mono font-bold text-slate-800">Trip #{{ pt.trip_number }}</span>
+                <span class="text-slate-500">{{ pt.created_at.strftime('%d %b %Y, %H:%M') if pt.created_at else 'Recent' }}</span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                    {{ pt.status }}
+                </span>
+            </div>
+            {% else %}
+            <p class="text-slate-400 text-center py-4">No completed trips on record yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
 </div>
 {% endblock %}
 
@@ -470,15 +326,24 @@ document.addEventListener("DOMContentLoaded", function() {
     // Initialize Driver Leaflet Map
     const mapEl = document.getElementById("driver-map");
     if (mapEl) {
-        const map = L.map('driver-map', { zoomControl: false }).setView([28.6328, 77.2197], 14);
+        const map = L.map('driver-map').setView([28.6328, 77.2197], 14);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap | Rajya Raksha Driver HUD'
+            attribution: '&copy; OpenStreetMap'
         }).addTo(map);
 
         {% if active_assignment and active_assignment.emergency %}
             const pickupLat = {{ active_assignment.emergency.pickup_latitude }};
             const pickupLng = {{ active_assignment.emergency.pickup_longitude }};
-            L.marker([pickupLat, pickupLng]).addTo(map).bindPopup("<b>Pickup: {{ active_assignment.emergency.pickup_address }}</b>").openPopup();
+            
+            const redIcon = L.divIcon({
+                className: 'custom-pickup-pin',
+                html: '<div style="background-color: #dc2626; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(220,38,38,0.6); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size: 16px;">pin_drop</span></div>',
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+
+            L.marker([pickupLat, pickupLng], { icon: redIcon }).addTo(map)
+                .bindPopup("<b>Pickup: {{ active_assignment.emergency.pickup_address }}</b>").openPopup();
         {% endif %}
     }
 
@@ -486,7 +351,7 @@ document.addEventListener("DOMContentLoaded", function() {
     setInterval(() => {
         const d = new Date();
         const clockEl = document.getElementById('cab-clock');
-        if (clockEl) clockEl.textContent = d.toLocaleTimeString('en-IN') + ' IST';
+        if (clockEl) clockEl.textContent = 'IST ' + d.toLocaleTimeString('en-IN');
     }, 1000);
 });
 </script>

@@ -1,99 +1,98 @@
 {% extends "base.html" %}
 
-{% block title %}Create Account — Rajya Raksha CAD-OS{% endblock %}
+{% block title %}Create an Account — Emergency Transportation Platform{% endblock %}
 
 {% block auth_content %}
 {% set active_page = "command-gateway" %}
 
-<div class="flex flex-col items-center justify-center min-h-[80vh] px-4 py-8 relative z-10">
-    <div class="max-w-xl w-full bg-surface-container-lowest rounded-2xl shadow-xl p-space-xl border border-outline-variant/30 relative overflow-hidden">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-tertiary to-secondary-container"></div>
-
-        <div class="text-center mb-space-lg">
-            <div class="w-12 h-12 rounded-xl bg-primary-fixed/50 flex items-center justify-center text-primary mx-auto mb-space-xs shadow-sm">
+<div class="max-w-xl mx-auto py-12 px-4">
+    <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-6 sm:p-8">
+        
+        <div class="text-center mb-8">
+            <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mx-auto mb-3">
                 <span class="material-symbols-outlined text-2xl">person_add</span>
             </div>
-            <h2 class="font-headline-lg text-headline-lg font-bold text-on-surface">Create an Account</h2>
-            <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Register as an Emergency Requester or Vehicle Fleet Provider</p>
+            <h2 class="text-2xl font-bold text-slate-900">Create an Account</h2>
+            <p class="text-xs text-slate-500 mt-1">Register as a Citizen Requester or Ambulance Fleet Provider</p>
         </div>
 
         {% if error %}
-        <div class="mb-space-md p-3 rounded-lg bg-error-container text-on-error-container text-body-sm font-semibold flex items-center gap-2">
-            <span class="material-symbols-outlined text-error text-xl">error</span>
+        <div class="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+            <span class="material-symbols-outlined text-red-600 text-base">error</span>
             <span>{{ error }}</span>
         </div>
         {% endif %}
 
-        <form action="/register" method="POST" class="space-y-space-md">
+        <form action="/register" method="POST" class="space-y-4">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
             <div>
-                <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Account Role</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Account Role</label>
                 <select name="role" id="role-select" onchange="toggleProviderFields(this.value)"
-                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none">
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 bg-white outline-none">
                     <option value="user" selected>Emergency User / Citizen Requester</option>
                     <option value="provider">Ambulance &amp; Vehicle Provider</option>
                 </select>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Full Name</label>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Full Name</label>
                     <input type="text" name="full_name" required placeholder="Dr. Rajesh Varma"
-                        class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 placeholder-slate-400 outline-none"/>
                 </div>
                 <div>
-                    <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Phone Number</label>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Phone Number</label>
                     <input type="tel" name="phone_number" required placeholder="+91 9876543210"
-                        class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 placeholder-slate-400 outline-none"/>
                 </div>
             </div>
 
             <div>
-                <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Email Address</label>
-                <input type="email" name="email" required placeholder="rajesh@mohfw.gov.in"
-                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Email Address</label>
+                <input type="email" name="email" required placeholder="rajesh@example.com"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 placeholder-slate-400 outline-none"/>
             </div>
 
             <div>
-                <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Password</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Password</label>
                 <input type="password" name="password" required minlength="6" placeholder="At least 6 characters"
-                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 placeholder-slate-400 outline-none"/>
             </div>
 
             <!-- Provider Specific Section -->
-            <div id="provider-fields" class="pt-space-md border-t border-outline-variant/30 space-y-space-md hidden">
-                <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm uppercase font-bold">
+            <div id="provider-fields" class="pt-4 border-t border-slate-200 space-y-4 hidden">
+                <div class="flex items-center gap-1.5 text-sky-700 text-xs font-bold uppercase">
                     <span class="material-symbols-outlined text-base">corporate_fare</span>
-                    <span>Fleet Organization Credentials</span>
+                    <span>Fleet Organization Details</span>
                 </div>
                 <div>
-                    <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Organization Name</label>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Organization Name</label>
                     <input type="text" name="organization_name" placeholder="Apex Life Care EMS Services"
-                        class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 placeholder-slate-400 outline-none"/>
                 </div>
                 <div>
-                    <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Operating License Number</label>
-                    <input type="text" name="license_number" placeholder="LIC-EMS-2025-DEL-09"
-                        class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Operating License Number</label>
+                    <input type="text" name="license_number" placeholder="LIC-EMS-2025-09"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 placeholder-slate-400 outline-none"/>
                 </div>
             </div>
 
             <div>
-                <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Address / Operational Base</label>
-                <input type="text" name="address" placeholder="Sector 12, Dwarka, New Delhi"
-                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary text-on-surface font-body-md outline-none"/>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Address / City</label>
+                <input type="text" name="address" placeholder="Sector 12, Hyderabad"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 placeholder-slate-400 outline-none"/>
             </div>
 
-            <button type="submit" class="w-full py-3 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
-                <span class="material-symbols-outlined text-xl">how_to_reg</span>
+            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 mt-4">
+                <span class="material-symbols-outlined text-lg">how_to_reg</span>
                 <span>Complete Registration</span>
             </button>
         </form>
 
-        <div class="text-center mt-space-md pt-space-sm border-t border-outline-variant/20">
-            <span class="font-body-sm text-body-sm text-on-surface-variant">Already registered with CAD-OS?</span>
-            <a href="/login" class="font-body-sm text-body-sm text-primary font-bold hover:underline ml-1">Sign In</a>
+        <div class="text-center mt-6 pt-4 border-t border-slate-100">
+            <span class="text-xs text-slate-600">Already have an account?</span>
+            <a href="/login" class="text-xs text-sky-600 font-bold hover:underline ml-1">Sign In</a>
         </div>
     </div>
 </div>

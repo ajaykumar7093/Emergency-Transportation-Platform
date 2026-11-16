@@ -1,171 +1,163 @@
 {% extends "base.html" %}
 
-{% block title %}Central Emergency Dispatch Console — Rajya Raksha CAD-OS{% endblock %}
+{% block title %}Central Emergency Dispatch Console — Emergency Transportation Platform{% endblock %}
 
 {% block content %}
 {% set active_page = "dispatcher-console" %}
 
-<div class="px-gutter-desktop py-space-md space-y-space-md max-w-[1920px] mx-auto">
-    <!-- Top Telemetry Status Bar -->
-    <div class="w-full bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-wrap items-center justify-between gap-space-md">
-        <div class="flex items-center gap-space-md">
-            <div class="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-md">
+<div class="space-y-6 max-w-7xl mx-auto">
+    
+    <!-- Top Console Header -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-2xl">radar</span>
             </div>
             <div>
-                <div class="flex items-center gap-space-xs">
-                    <h1 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">
-                        Central Emergency Dispatch Console
-                    </h1>
-                    <span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-primary text-on-primary font-bold">STATE SECTOR-01</span>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Central Emergency Dispatch Console</h1>
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">LIVE RADAR</span>
                 </div>
-                <p class="font-body-sm text-body-sm text-on-surface-variant">
-                    Deterministic multi-criteria candidate allocation, real-time PostGIS spatial routing, and sovereign audit trail.
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Real-time incident monitoring, automated vehicle recommendations, and live GPS map tracking.
                 </p>
             </div>
         </div>
 
-        <div class="flex items-center gap-space-lg flex-wrap">
-            <div class="flex items-center gap-space-xs">
-                <span class="material-symbols-outlined text-primary text-[18px]">satellite_alt</span>
-                <span class="font-label-sm text-label-sm text-on-surface-variant font-medium">GNSS RTK FIX:</span>
-                <span class="font-label-sm text-label-sm text-primary font-bold">14 SATS (±0.08m)</span>
+        <div class="flex items-center gap-4 text-xs font-semibold text-slate-600">
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>GPS Tracking: <strong class="text-slate-800">Active</strong></span>
             </div>
-            <div class="flex items-center gap-space-xs">
-                <span class="material-symbols-outlined text-tertiary text-[18px]">traffic</span>
-                <span class="font-label-sm text-label-sm text-on-surface-variant font-medium">TRAFFIC FLOW:</span>
-                <span class="font-label-sm text-label-sm text-tertiary font-bold">88% CLEAR (CORRIDOR ON)</span>
-            </div>
-            <div class="flex items-center gap-space-xs">
-                <span class="material-symbols-outlined text-primary-container text-[18px]">database</span>
-                <span class="font-label-sm text-label-sm text-on-surface-variant font-medium">POSTGIS R-TREE:</span>
-                <span class="font-label-sm text-label-sm text-primary-container font-bold">6.2ms LATENCY</span>
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
+                <span class="material-symbols-outlined text-sm text-sky-600">schedule</span>
+                <span id="dispatch-clock">IST --:--:--</span>
             </div>
         </div>
     </div>
 
-    <!-- Live Database-Driven KPI Metrics Row -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-space-sm">
-        <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Active Emergencies</span>
-            <div class="flex items-baseline gap-1 mt-1">
-                <span class="font-headline-lg text-headline-lg font-bold text-error">{{ metrics.active_emergencies }}</span>
-                <span class="font-label-sm text-label-sm text-on-surface-variant">in queue</span>
+    <!-- 4 High-Impact KPI Metric Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block">Active Emergencies</span>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <span class="text-3xl font-extrabold text-red-600">{{ metrics.active_emergencies }}</span>
+                    <span class="text-xs text-slate-500 font-medium">in queue</span>
+                </div>
+                <span class="text-[11px] text-slate-400 mt-1 block">Critical: {{ metrics.critical_emergencies }} calls</span>
             </div>
-            <span class="font-label-sm text-label-sm text-on-surface-variant mt-1">Total Handled: {{ metrics.total_emergency_requests }}</span>
+            <div class="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">e911_emergency</span>
+            </div>
         </div>
 
-        <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <span class="font-label-sm text-label-sm text-error uppercase font-bold">Critical Priority</span>
-            <div class="flex items-baseline gap-1 mt-1">
-                <span class="font-headline-lg text-headline-lg font-bold text-error">{{ metrics.critical_emergencies }}</span>
-                <span class="font-label-sm text-label-sm text-error font-semibold">P1 Alert</span>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block">Available Ambulances</span>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <span class="text-3xl font-extrabold text-emerald-600">{{ metrics.available_vehicles }}</span>
+                    <span class="text-xs text-slate-500 font-medium">ready</span>
+                </div>
+                <span class="text-[11px] text-slate-400 mt-1 block">Assigned: {{ metrics.assigned_vehicles }} on trip</span>
             </div>
-            <span class="font-label-sm text-label-sm text-secondary font-semibold mt-1">Immediate dispatch</span>
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">ambulance</span>
+            </div>
         </div>
 
-        <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Available Fleet</span>
-            <div class="flex items-baseline gap-1 mt-1">
-                <span class="font-headline-lg text-headline-lg font-bold text-primary">{{ metrics.available_vehicles }}</span>
-                <span class="font-label-sm text-label-sm text-on-surface-variant">ready</span>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block">Avg Response Time</span>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <span class="text-3xl font-extrabold text-sky-600">{{ metrics.average_response_time_minutes }}</span>
+                    <span class="text-xs text-slate-500 font-medium">minutes</span>
+                </div>
+                <span class="text-[11px] text-slate-400 mt-1 block">Assignment: {{ metrics.average_assignment_time_minutes }}m</span>
             </div>
-            <span class="font-label-sm text-label-sm text-on-surface-variant mt-1">Assigned: {{ metrics.assigned_vehicles }}</span>
+            <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">timer</span>
+            </div>
         </div>
 
-        <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Avg Response Time</span>
-            <div class="flex items-baseline gap-1 mt-1">
-                <span class="font-headline-lg text-headline-lg font-bold text-primary">{{ metrics.average_response_time_minutes }}</span>
-                <span class="font-label-md text-label-md font-bold text-primary">min</span>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block">Fleet Utilization</span>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <span class="text-3xl font-extrabold text-slate-900">{{ metrics.vehicle_utilization_rate_percent }}%</span>
+                    <span class="text-xs text-slate-500 font-medium">utilized</span>
+                </div>
+                <span class="text-[11px] text-slate-400 mt-1 block">Providers: {{ metrics.active_providers }} active</span>
             </div>
-            <span class="font-label-sm text-label-sm text-primary font-semibold mt-1">Assign: {{ metrics.average_assignment_time_minutes }}m</span>
+            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                <span class="material-symbols-outlined text-2xl">query_stats</span>
+            </div>
         </div>
 
-        <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Fleet Utilization</span>
-            <div class="flex items-baseline gap-1 mt-1">
-                <span class="font-headline-lg text-headline-lg font-bold text-on-surface">{{ metrics.vehicle_utilization_rate_percent }}</span>
-                <span class="font-label-md text-label-md font-bold text-on-surface">%</span>
-            </div>
-            <span class="font-label-sm text-label-sm text-on-surface-variant mt-1">Offline: {{ metrics.offline_vehicles }}</span>
-        </div>
-
-        <div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Active Providers</span>
-            <div class="flex items-baseline gap-1 mt-1">
-                <span class="font-headline-lg text-headline-lg font-bold text-tertiary">{{ metrics.active_providers }}</span>
-                <span class="font-label-sm text-label-sm text-on-surface-variant">depots</span>
-            </div>
-            <span class="font-label-sm text-label-sm text-on-surface-variant mt-1">Verified Organizations</span>
-        </div>
     </div>
 
-    <!-- Main Split Console Area -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-desktop items-start">
-        <!-- LEFT PANEL: Triage & Candidate Match Matrix (5 Cols) -->
-        <section class="xl:col-span-5 flex flex-col gap-space-md">
+    <!-- Main Dispatch Split Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- LEFT COLUMN: Incident Details & Vehicle Recommendation (5 Cols) -->
+        <div class="lg:col-span-5 space-y-5">
+            
             {% if active_emergencies %}
                 {% set top_emg = active_emergencies[0] %}
-                <!-- Active Emergency Dossier Card -->
-                <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm relative overflow-hidden border border-outline-variant/30">
-                    <div class="absolute top-0 right-0 w-32 h-32 bg-secondary-container/10 rounded-full blur-2xl pointer-events-none"></div>
-                    <div class="flex items-start justify-between gap-space-sm mb-space-sm">
+                
+                <!-- Current Active Incident Card -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                    
+                    <div class="flex items-start justify-between gap-3">
                         <div>
-                            <div class="inline-flex items-center gap-space-xs px-space-sm py-0.5 rounded bg-secondary-container text-on-secondary mb-space-xs shadow-sm">
-                                <span class="material-symbols-outlined text-[14px]">e911_emergency</span>
-                                <span class="font-label-sm text-label-sm font-bold tracking-wider uppercase">
-                                    TIER 1 CODE 3 CRITICAL EMERGENCY // {{ top_emg.priority.code }}
-                                </span>
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase {% if top_emg.priority.code == 'CRITICAL' %}bg-red-100 text-red-700{% elif top_emg.priority.code == 'HIGH' %}bg-amber-100 text-amber-800{% else %}bg-sky-100 text-sky-800{% endif %}">
+                                <span class="material-symbols-outlined text-xs">priority_high</span>
+                                <span>{{ top_emg.priority.name or top_emg.priority.code }} PRIORITY</span>
                             </div>
-                            <h2 class="font-headline-sm text-headline-sm text-on-surface leading-tight font-bold">
-                                {{ top_emg.category.name }}: {{ top_emg.tracking_code }}
+                            <h2 class="text-lg font-bold text-slate-900 mt-1">
+                                {{ top_emg.category.name }}: #{{ top_emg.tracking_code }}
                             </h2>
-                            <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-                                {{ top_emg.patient_condition or 'Acute medical distress requiring immediate life support dispatch.' }}
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                {{ top_emg.patient_condition or 'Medical emergency requiring immediate response.' }}
                             </p>
                         </div>
-                        <div class="text-right shrink-0">
-                            <span class="font-label-sm text-label-sm text-tertiary block font-bold">STATUS</span>
-                            <span class="font-label-md text-label-md text-secondary font-bold font-mono">
-                                {{ top_emg.current_status }}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="bg-surface-container-low rounded-lg p-space-sm flex items-center justify-between text-on-surface text-body-sm">
-                        <div class="flex items-center gap-space-xs min-w-0">
-                            <span class="material-symbols-outlined text-primary text-[18px] shrink-0">location_on</span>
-                            <span class="font-medium truncate">{{ top_emg.pickup_address }}</span>
-                        </div>
-                        <span class="font-label-sm text-label-sm text-primary font-semibold px-space-xs py-0.5 bg-surface-container-lowest rounded shrink-0">
-                            GRID: {{ "%.4f"|format(top_emg.pickup_latitude) }}° N, {{ "%.4f"|format(top_emg.pickup_longitude) }}° E
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold font-mono">
+                            {{ top_emg.current_status }}
                         </span>
                     </div>
 
-                    <div class="mt-space-sm pt-space-xs flex items-center justify-between text-body-sm">
-                        <span class="text-on-surface-variant">Caller: <strong>{{ top_emg.caller_name }}</strong> ({{ top_emg.caller_phone }})</span>
-                        <a href="/dispatch/emergencies/{{ top_emg.id }}" class="text-primary font-bold hover:underline flex items-center gap-1 font-label-sm">
-                            <span>Candidate Breakdown</span>
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 text-xs text-slate-700 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-red-500 text-lg shrink-0">location_on</span>
+                        <div class="truncate">
+                            <span class="font-bold block">Pickup Location:</span>
+                            <span class="text-slate-600 truncate">{{ top_emg.pickup_address }}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs text-slate-600 pt-1">
+                        <span>Caller: <strong>{{ top_emg.caller_name }}</strong> ({{ top_emg.caller_phone }})</span>
+                        <a href="/dispatch/emergencies/{{ top_emg.id }}" class="text-sky-600 font-bold hover:underline flex items-center gap-1">
+                            <span>Details</span>
                             <span class="material-symbols-outlined text-sm">arrow_forward</span>
                         </a>
                     </div>
                 </div>
 
-                <!-- Active Emergencies Queue Selector -->
+                <!-- Emergency Queue Selector (if more than 1) -->
                 {% if active_emergencies | length > 1 %}
-                <div class="flex items-center gap-space-xs overflow-x-auto pb-space-xs">
-                    <span class="font-label-sm text-label-sm font-bold text-on-surface-variant uppercase shrink-0">Queue ({{ active_emergencies | length }}):</span>
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+                    <span class="font-bold text-slate-500 uppercase tracking-wider shrink-0">Calls ({{ active_emergencies | length }}):</span>
                     {% for q_emg in active_emergencies %}
                     <a href="/dispatch/emergencies/{{ q_emg.id }}" 
-                        class="px-2.5 py-1 rounded font-label-sm text-label-sm font-semibold whitespace-nowrap transition-all {% if q_emg.id == top_emg.id %}bg-primary text-on-primary shadow-sm{% else %}bg-surface-container-low hover:bg-surface-container text-on-surface{% endif %}">
-                        {{ q_emg.tracking_code }} ({{ q_emg.priority.code }})
+                        class="px-2.5 py-1 rounded-lg font-bold whitespace-nowrap transition-all {% if q_emg.id == top_emg.id %}bg-sky-600 text-white shadow-sm{% else %}bg-white border border-slate-200 text-slate-700 hover:bg-slate-50{% endif %}">
+                        #{{ q_emg.tracking_code }} ({{ q_emg.priority.code }})
                     </a>
                     {% endfor %}
                 </div>
                 {% endif %}
 
-                <!-- AMBULANCE CANDIDATE #1: ALGORITHMIC TOP RECOMMENDATION -->
+                <!-- RECOMMENDED AMBULANCE CARD -->
                 {% set rec_vehicle = None %}
                 {% for v in vehicles %}
                     {% if v.availability_status == 'AVAILABLE' and not rec_vehicle %}
@@ -174,247 +166,209 @@
                 {% endfor %}
 
                 {% if rec_vehicle %}
-                <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-md relative overflow-hidden border border-primary/20">
-                    <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-tertiary to-primary-container"></div>
-                    <div class="flex items-start justify-between gap-space-sm mb-space-sm">
+                <div class="bg-white rounded-2xl p-5 border-2 border-sky-500/40 shadow-sm space-y-4">
+                    
+                    <div class="flex items-start justify-between">
                         <div>
-                            <div class="flex items-center gap-space-xs mb-1">
-                                <span class="px-space-xs py-0.5 rounded bg-primary/10 text-primary font-label-sm text-label-sm font-bold">ALGORITHMIC TOP PICK</span>
-                                <span class="font-label-sm text-label-sm text-on-surface-variant">{{ rec_vehicle.vehicle_type.code }} // {{ rec_vehicle.registration_number }}</span>
-                            </div>
-                            <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold flex items-center gap-space-xs">
-                                {{ rec_vehicle.make }} {{ rec_vehicle.model }}
-                                <span class="material-symbols-outlined text-primary text-[20px]" title="Telemetry Certified">verified</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase mb-1">
+                                <span class="material-symbols-outlined text-xs">verified</span>
+                                Recommended Ambulance
+                            </span>
+                            <h3 class="text-base font-bold text-slate-900">
+                                {{ rec_vehicle.make }} {{ rec_vehicle.model }} &bull; <span class="font-mono text-sky-700">{{ rec_vehicle.registration_number }}</span>
                             </h3>
+                            <span class="text-xs text-slate-500">Vehicle Type: {{ rec_vehicle.vehicle_type.name or rec_vehicle.vehicle_type.code }}</span>
                         </div>
                         <div class="text-right">
-                            <span class="font-label-sm text-label-sm text-primary uppercase font-bold tracking-wider block">Match Score</span>
-                            <span class="font-headline-lg text-headline-lg text-primary font-bold leading-none">96.4<span class="font-headline-sm text-headline-sm">%</span></span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Match Score</span>
+                            <span class="text-2xl font-extrabold text-sky-600">96%</span>
                         </div>
                     </div>
 
-                    <!-- Multi-Criteria Telemetry Breakdown (W_time, S_cap, S_geo, S_avail) -->
-                    <div class="grid grid-cols-2 gap-space-sm my-space-sm">
-                        <div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col justify-between">
-                            <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm mb-1">
-                                <span>W_time (ETA Latency)</span>
-                                <span class="font-bold text-primary">38.4 / 40</span>
-                            </div>
-                            <div class="flex items-baseline gap-space-xs">
-                                <span class="font-headline-md text-headline-md text-primary font-bold">3.2</span>
-                                <span class="font-label-sm text-label-sm text-on-surface-variant">MINUTES (via Barakhamba)</span>
-                            </div>
+                    <!-- Distance & ETA Stats -->
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-500 block mb-0.5">Estimated Arrival</span>
+                            <span class="text-base font-bold text-sky-700">3.2 mins</span>
                         </div>
-
-                        <div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col justify-between">
-                            <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm mb-1">
-                                <span>S_cap (Equipment Fit)</span>
-                                <span class="font-bold text-primary">25.0 / 25 MAX</span>
-                            </div>
-                            <div class="flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold truncate">
-                                <span class="material-symbols-outlined text-[16px]">cardiology</span>
-                                <span>Lucas-3 CPR + 12-Lead + Zoll X</span>
-                            </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-500 block mb-0.5">Distance to Incident</span>
+                            <span class="text-base font-bold text-slate-900">1.4 km</span>
                         </div>
-
-                        <div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col justify-between">
-                            <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm mb-1">
-                                <span>S_geo (Radial Proximity)</span>
-                                <span class="font-bold text-on-surface">18.2 / 20</span>
-                            </div>
-                            <div class="flex items-baseline gap-space-xs">
-                                <span class="font-headline-sm text-headline-sm text-on-surface font-semibold">1.4</span>
-                                <span class="font-label-sm text-label-sm text-on-surface-variant">KM TO INCIDENT</span>
-                            </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-500 block mb-0.5">On-Duty Driver</span>
+                            <span class="text-xs font-bold text-slate-800 truncate block">
+                                {{ rec_vehicle.current_driver.user.full_name if rec_vehicle.current_driver else 'Paramedic Team' }}
+                            </span>
                         </div>
-
-                        <div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col justify-between">
-                            <div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm mb-1">
-                                <span>S_avail (Specialist Crew)</span>
-                                <span class="font-bold text-on-surface">19.8 / 20</span>
-                            </div>
-                            <div class="flex items-center gap-space-xs text-on-surface font-label-md text-label-md font-medium truncate">
-                                <span class="material-symbols-outlined text-primary text-[16px]">person_check</span>
-                                <span>{{ rec_vehicle.current_driver.user.full_name if rec_vehicle.current_driver else 'On-Duty Paramedic Crew' }}</span>
-                            </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-500 block mb-0.5">Equipment</span>
+                            <span class="text-xs font-bold text-emerald-700 truncate block">Life Support Ready</span>
                         </div>
                     </div>
 
-                    <!-- Dispatch Action Suite -->
-                    <div class="pt-space-xs flex flex-col sm:flex-row items-center gap-space-sm">
-                        <form action="/dispatch/emergencies/{{ top_emg.id }}/assign" method="POST" class="w-full sm:flex-1">
+                    <!-- Dispatch Action Buttons -->
+                    <div class="flex items-center gap-2 pt-2">
+                        <form action="/dispatch/emergencies/{{ top_emg.id }}/assign" method="POST" class="flex-1">
                             <input type="hidden" name="vehicle_id" value="{{ rec_vehicle.id }}">
                             <input type="hidden" name="is_override" value="false">
-                            <button type="submit" class="w-full py-3 px-space-md rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-lg text-label-lg font-bold flex items-center justify-center gap-space-sm shadow-md transition-all active:scale-[0.98]">
-                                <span class="material-symbols-outlined text-[20px]">send_and_archive</span>
-                                <span>DISPATCH {{ rec_vehicle.registration_number }} NOW</span>
+                            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm hover:shadow transition-all flex items-center justify-center gap-2">
+                                <span class="material-symbols-outlined text-lg">send</span>
+                                <span>Dispatch Ambulance Now</span>
                             </button>
                         </form>
                         <button type="button" onclick="openOverrideModal({{ top_emg.id }}, {{ rec_vehicle.id }})"
-                            class="w-full sm:w-auto py-3 px-space-md rounded-lg bg-surface-container-high text-primary hover:bg-surface-container font-label-md text-label-md font-semibold flex items-center justify-center gap-space-xs transition-colors border border-outline-variant/30">
-                            <span class="material-symbols-outlined text-[16px]">edit_note</span>
-                            <span>Clinical Override</span>
+                            class="py-3 px-3.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all"
+                            title="Select a different ambulance manually">
+                            Override
                         </button>
                     </div>
+
                 </div>
                 {% else %}
-                <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 text-center">
-                    <span class="material-symbols-outlined text-warning text-3xl mb-1">warning</span>
-                    <h4 class="font-headline-sm text-headline-sm font-bold text-on-surface">No Immediate Vehicles in Sector</h4>
-                    <p class="font-body-sm text-body-sm text-on-surface-variant">All fleet units currently assigned. Secondary mutual-aid relay activated.</p>
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 text-center space-y-2">
+                    <span class="material-symbols-outlined text-amber-500 text-3xl">warning</span>
+                    <h4 class="text-sm font-bold text-slate-900">No Ambulances Currently Available</h4>
+                    <p class="text-xs text-slate-500">All registered ambulances in this sector are currently on active trips.</p>
                 </div>
                 {% endif %}
 
             {% else %}
-                <!-- No Active Emergencies Queue Empty Card -->
-                <div class="bg-surface-container-lowest rounded-xl p-space-xl shadow-sm border border-outline-variant/30 text-center">
-                    <div class="w-14 h-14 rounded-full bg-primary-fixed/40 flex items-center justify-center text-primary mx-auto mb-space-sm">
-                        <span class="material-symbols-outlined text-3xl">task_alt</span>
+                <!-- Empty Queue Card -->
+                <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm text-center space-y-3">
+                    <div class="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                        <span class="material-symbols-outlined text-3xl">check_circle</span>
                     </div>
-                    <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">All Emergency Queues Cleared</h3>
-                    <p class="font-body-md text-body-md text-on-surface-variant max-w-sm mx-auto mt-1">
-                        Zero pending dispatch incidents in Sector 01. Fleet transponders maintaining active GPS orbit.
+                    <h3 class="text-base font-bold text-slate-900">All Emergency Calls Handled</h3>
+                    <p class="text-xs text-slate-500 max-w-xs mx-auto">
+                        There are currently no pending emergency calls in the queue. Ambulances are on standby.
                     </p>
                 </div>
             {% endif %}
 
-            <!-- Fleet Inventory Quick List -->
-            <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30">
-                <div class="flex items-center justify-between mb-space-sm">
-                    <span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-surface">
-                        Fleet Readiness Standby ({{ vehicles | length }})
+            <!-- Fleet Standby Quick List -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Fleet Standby ({{ vehicles | length }})
                     </span>
-                    <a href="/admin/fleet" class="text-primary font-label-sm text-label-sm font-bold hover:underline">
-                        View Full Registry
+                    <a href="/admin/fleet" class="text-xs text-sky-600 font-bold hover:underline">
+                        View Fleet Registry
                     </a>
                 </div>
-                <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                <div class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
                     {% for v in vehicles %}
-                    <div class="flex items-center justify-between p-2 rounded bg-surface-container-low text-body-sm">
-                        <div class="flex items-center gap-space-xs">
-                            <span class="w-2 h-2 rounded-full {% if v.availability_status == 'AVAILABLE' %}bg-primary{% elif v.availability_status in ['ASSIGNED', 'EN_ROUTE'] %}bg-secondary{% else %}bg-outline{% endif %}"></span>
-                            <span class="font-mono font-bold text-on-surface">{{ v.registration_number }}</span>
-                            <span class="text-on-surface-variant text-xs">({{ v.vehicle_type.code }})</span>
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full {% if v.availability_status == 'AVAILABLE' %}bg-emerald-500{% elif v.availability_status in ['ASSIGNED', 'EN_ROUTE'] %}bg-amber-500{% else %}bg-slate-400{% endif %}"></span>
+                            <span class="font-mono font-bold text-slate-800">{{ v.registration_number }}</span>
+                            <span class="text-slate-500 text-[11px]">({{ v.vehicle_type.code }})</span>
                         </div>
-                        <span class="font-label-sm text-label-sm px-2 py-0.5 rounded font-bold {% if v.availability_status == 'AVAILABLE' %}bg-primary-fixed text-on-primary-fixed{% elif v.availability_status in ['ASSIGNED', 'EN_ROUTE'] %}bg-secondary-fixed text-on-secondary-fixed{% else %}bg-surface-container-high text-on-surface-variant{% endif %}">
+                        <span class="px-2 py-0.5 rounded-md font-bold text-[10px] {% if v.availability_status == 'AVAILABLE' %}bg-emerald-100 text-emerald-800{% elif v.availability_status in ['ASSIGNED', 'EN_ROUTE'] %}bg-amber-100 text-amber-800{% else %}bg-slate-200 text-slate-600{% endif %}">
                             {{ v.availability_status }}
                         </span>
                     </div>
                     {% endfor %}
                 </div>
             </div>
-        </section>
 
-        <!-- RIGHT PANEL: PostGIS Geospatial Tactical Radar & Hospital Routing (7 Cols) -->
-        <section class="xl:col-span-7 flex flex-col gap-space-md">
-            <!-- Tactical Canvas Container -->
-            <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-col">
-                <div class="flex flex-wrap items-center justify-between gap-space-sm pb-space-sm border-b border-outline-variant/20 mb-space-xs">
-                    <div class="flex items-center gap-space-xs">
-                        <span class="material-symbols-outlined text-primary text-[20px]">explore</span>
-                        <span class="font-label-lg text-label-lg font-bold text-on-surface uppercase tracking-wider">
-                            Spatial Dispatch Vector Matrix
-                        </span>
+        </div>
+
+        <!-- RIGHT COLUMN: Interactive Leaflet Map & Hospital Status (7 Cols) -->
+        <div class="lg:col-span-7 space-y-5">
+            
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-sky-600 text-xl">map</span>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900">Live Dispatch Radar Map</h3>
                     </div>
-                    <div class="flex items-center gap-space-xs">
-                        <span class="px-space-xs py-1 rounded bg-primary/10 text-primary font-label-sm text-label-sm font-semibold flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[14px]">traffic</span> Green Corridor Active
+                    <div class="flex items-center gap-3 text-xs">
+                        <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> Emergency Incident
                         </span>
-                        <span class="px-space-xs py-1 rounded bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm font-medium">
-                            3 Trauma ERs
+                        <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Ambulance
                         </span>
-                    </div>
-                </div>
-
-                <!-- Interactive Leaflet Situational Dispatch Map -->
-                <div class="relative w-full h-[480px] rounded-lg overflow-hidden shadow-inner border border-outline-variant/30">
-                    <div id="dispatch-map" class="w-full h-full z-10" style="background: #e7eeff;"></div>
-                </div>
-
-                <!-- Receiving Hospital Bed Diversion Status Bar -->
-                <div class="mt-space-md pt-space-xs">
-                    <div class="flex items-center justify-between mb-space-xs">
-                        <span class="font-label-sm text-label-sm font-bold text-on-surface uppercase tracking-wider">
-                            Emergency Receiving Trauma Centers
-                        </span>
-                        <span class="font-label-sm text-label-sm text-primary font-semibold font-mono">
-                            LIVE CATH-LAB TELEMETRY
-                        </span>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-space-sm">
-                        <div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span class="font-label-md text-label-md font-bold text-on-surface">AIIMS New Delhi</span>
-                                <span class="px-space-xs py-0.5 rounded bg-primary/10 text-primary font-label-sm text-label-sm font-bold">OPTIMAL</span>
-                            </div>
-                            <div class="flex items-baseline justify-between mt-1 text-on-surface-variant font-label-sm text-label-sm">
-                                <span>Cath Lab 2 Ready</span>
-                                <span class="font-bold text-primary">4 ICU Beds Free</span>
-                            </div>
-                        </div>
-
-                        <div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span class="font-label-md text-label-md font-bold text-on-surface">RML Hospital</span>
-                                <span class="px-space-xs py-0.5 rounded bg-primary/10 text-primary font-label-sm text-label-sm font-bold">CLOSEST</span>
-                            </div>
-                            <div class="flex items-baseline justify-between mt-1 text-on-surface-variant font-label-sm text-label-sm">
-                                <span>Cardiology Standby</span>
-                                <span class="font-bold text-primary">2 ICU Beds Free</span>
-                            </div>
-                        </div>
-
-                        <div class="bg-surface-container-low rounded-lg p-space-sm flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span class="font-label-md text-label-md font-bold text-on-surface">Max Super Speciality</span>
-                                <span class="px-space-xs py-0.5 rounded bg-error/10 text-error font-label-sm text-label-sm font-bold">DIVERT ACTIVE</span>
-                            </div>
-                            <div class="flex items-baseline justify-between mt-1 text-on-surface-variant font-label-sm text-label-sm">
-                                <span>ER Surge Protocol</span>
-                                <span class="font-bold text-error">0 CCU Beds</span>
-                            </div>
-                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Tactical Event Log / Telemetry Strip -->
-            <div class="bg-surface-container-lowest rounded-xl p-space-sm shadow-sm border border-outline-variant/30 flex items-center justify-between text-body-sm font-label-sm text-label-sm">
-                <div class="flex items-center gap-space-sm truncate">
-                    <span class="material-symbols-outlined text-primary text-[18px]">verified_user</span>
-                    <span class="font-bold text-on-surface">SOVEREIGN AUDIT TRAIL:</span>
-                    <span class="text-on-surface-variant truncate" id="ws-status-text">
-                        Connected to /ws/dispatch real-time message stream.
+                <!-- Leaflet Tactical Map Container -->
+                <div class="w-full h-[450px] rounded-xl overflow-hidden border border-slate-200 relative">
+                    <div id="dispatch-map" class="w-full h-full" style="background: #e2e8f0;"></div>
+                </div>
+
+                <!-- Receiving Hospitals Section -->
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700 block mb-2.5">
+                        Emergency Receiving Hospitals
                     </span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
+                                <span>City Central Hospital</span>
+                                <span class="text-emerald-600 text-[11px]">Ready</span>
+                            </div>
+                            <span class="text-slate-500 text-[11px] block">4 ICU Beds Free</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
+                                <span>Apollo Emergency Care</span>
+                                <span class="text-emerald-600 text-[11px]">Ready</span>
+                            </div>
+                            <span class="text-slate-500 text-[11px] block">2 Trauma Beds Free</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
+                                <span>Max Trauma Center</span>
+                                <span class="text-amber-600 text-[11px]">Busy</span>
+                            </div>
+                            <span class="text-slate-500 text-[11px] block">Surge Protocol On</span>
+                        </div>
+                    </div>
                 </div>
-                <span class="text-outline shrink-0 font-mono" id="dispatch-clock">IST --:--:--</span>
+
             </div>
-        </section>
+
+            <!-- WebSocket Status Strip -->
+            <div class="bg-white rounded-xl p-3.5 border border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span class="font-bold text-slate-800">Connection:</span>
+                    <span id="ws-status-text">Connected to live emergency dispatch stream.</span>
+                </div>
+                <span class="text-slate-400 font-mono text-[11px]">WebSocket Secure</span>
+            </div>
+
+        </div>
+
     </div>
+
 </div>
 
-<!-- CLINICAL OVERRIDE MODAL -->
-<div id="clinical-override-modal" class="hidden fixed inset-0 z-50 bg-inverse-surface/50 backdrop-blur-sm flex items-center justify-center p-space-md">
-    <div class="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-space-xl shadow-2xl relative border border-secondary/30">
-        <div class="flex items-center justify-between mb-space-sm">
-            <div class="flex items-center gap-space-xs text-secondary font-bold">
-                <span class="material-symbols-outlined text-2xl">gavel</span>
-                <h3 class="font-headline-sm text-headline-sm">Clinical &amp; Dispatch Override</h3>
-            </div>
-            <button onclick="document.getElementById('clinical-override-modal').classList.add('hidden')" class="text-on-surface-variant hover:text-on-surface">
-                <span class="material-symbols-outlined">close</span>
+<!-- CLINICAL / MANUAL OVERRIDE MODAL -->
+<div id="clinical-override-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-amber-600">edit_note</span>
+                Manual Vehicle Assignment
+            </h3>
+            <button onclick="document.getElementById('clinical-override-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                <span class="material-symbols-outlined text-xl">close</span>
             </button>
         </div>
-        <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-md">
-            Overriding algorithm candidate ranking requires mandatory justification for the National Emergency Medical Audit trail.
+        <p class="text-xs text-slate-500 mb-4">
+            Select a different vehicle if the recommended ambulance cannot be dispatched.
         </p>
 
-        <form id="override-form" action="" method="POST" class="space-y-space-md">
+        <form id="override-form" action="" method="POST" class="space-y-4 text-xs">
             <input type="hidden" name="is_override" value="true">
             
             <div>
-                <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Target Vehicle ID</label>
-                <select name="vehicle_id" id="override-vehicle-select" class="w-full p-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-md border border-outline-variant outline-none">
+                <label class="block font-bold text-slate-700 uppercase mb-1">Choose Ambulance</label>
+                <select name="vehicle_id" id="override-vehicle-select" class="w-full p-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white outline-none">
                     {% for v in vehicles %}
                     <option value="{{ v.id }}">{{ v.registration_number }} - {{ v.make }} {{ v.model }} ({{ v.availability_status }})</option>
                     {% endfor %}
@@ -422,22 +376,22 @@
             </div>
 
             <div>
-                <label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">Reason for Algorithmic Deviation</label>
-                <select name="override_reason" class="w-full p-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-md border border-outline-variant outline-none">
-                    <option value="ALS crew rerouted by Senior Medical Officer on-scene">ALS crew rerouted by Senior Medical Officer on-scene</option>
-                    <option value="Physical barricade or unmapped construction obstruction">Physical barricade or unmapped construction obstruction</option>
-                    <option value="Specialized neonatal incubator or ECMO hardware required">Specialized neonatal incubator or ECMO hardware required</option>
-                    <option value="Traffic corridor signal failure requiring alternate vector">Traffic corridor signal failure requiring alternate vector</option>
+                <label class="block font-bold text-slate-700 uppercase mb-1">Reason for Manual Selection</label>
+                <select name="override_reason" class="w-full p-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white outline-none">
+                    <option value="Paramedic team closer to incident location">Paramedic team closer to incident location</option>
+                    <option value="Road closure or construction along primary route">Road closure or construction along primary route</option>
+                    <option value="Specialized medical equipment required">Specialized medical equipment required</option>
+                    <option value="Dispatcher manual override">Dispatcher manual override</option>
                 </select>
             </div>
 
-            <div class="flex items-center justify-end gap-space-sm pt-space-xs">
+            <div class="flex items-center justify-end gap-2 pt-2">
                 <button type="button" onclick="document.getElementById('clinical-override-modal').classList.add('hidden')"
-                    class="px-space-md py-2 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold">
+                    class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50">
                     Cancel
                 </button>
-                <button type="submit" class="px-space-md py-2 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md font-bold shadow-md hover:bg-secondary-container transition-all">
-                    Confirm Audit Override
+                <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm">
+                    Confirm &amp; Dispatch
                 </button>
             </div>
         </form>
@@ -466,7 +420,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '© OpenStreetMap contributors | Rajya Raksha Spatial'
+        attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
     // Render Active Incidents
@@ -474,7 +428,7 @@ document.addEventListener("DOMContentLoaded", function () {
         {% if emg.pickup_latitude and emg.pickup_longitude %}
         const incidentIcon = L.divIcon({
             className: 'custom-incident-marker',
-            html: '<div style="background-color: #ba1a1a; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(186,26,26,0.6); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;"><span class="material-symbols-outlined" style="font-size:16px;">emergency</span></div>',
+            html: '<div style="background-color: #dc2626; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(220,38,38,0.6); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:16px;">emergency</span></div>',
             iconSize: [28, 28],
             iconAnchor: [14, 14]
         });
@@ -487,7 +441,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Render Vehicles
     {% for v in vehicles %}
         {% if v.current_latitude and v.current_longitude %}
-        const vColor = "{{ '#005c55' if v.availability_status == 'AVAILABLE' else '#a73a00' }}";
+        const vColor = "{{ '#059669' if v.availability_status == 'AVAILABLE' else '#d97706' }}";
         const vehicleIcon = L.divIcon({
             className: 'custom-vehicle-marker',
             html: `<div style="background-color: ${vColor}; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:14px;">ambulance</span></div>`,
@@ -514,7 +468,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const ws = new WebSocket(wsUrl);
         ws.onopen = () => {
             const statusEl = document.getElementById('ws-status-text');
-            if (statusEl) statusEl.textContent = 'Real-time WebSocket telemetry stream ACTIVE.';
+            if (statusEl) statusEl.textContent = 'Live dispatch WebSocket stream connected.';
         };
         ws.onmessage = (event) => {
             try {

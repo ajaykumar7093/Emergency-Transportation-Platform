@@ -1,198 +1,189 @@
 {% extends "base.html" %}
 
-{% block title %}Live Vehicle Tracking — {{ emergency.tracking_code }} — Rajya Raksha CAD-OS{% endblock %}
+{% block title %}Live Ambulance Tracking — #{{ emergency.tracking_code }}{% endblock %}
 
 {% block content %}
 {% set active_page = "citizen-requester" %}
 
-<div class="px-gutter-desktop py-space-md space-y-space-md max-w-[1920px] mx-auto select-none">
-    <!-- Top Telemetry Status Header -->
-    <div class="w-full bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
-        <div class="flex items-center gap-space-md">
-            <div class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary flex items-center justify-center shadow-md">
-                <span class="material-symbols-outlined text-2xl animate-pulse">crisis_alert</span>
+<div class="max-w-6xl mx-auto py-6 space-y-6">
+    
+    <!-- Top Live Tracking Header -->
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl animate-pulse">emergency</span>
             </div>
             <div>
-                <div class="flex items-center gap-space-xs">
-                    <h1 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">
-                        Live Mission Telemetry Tracking
-                    </h1>
-                    <span class="font-mono font-bold text-primary bg-primary-fixed/40 px-2 py-0.5 rounded text-xs">
-                        {{ emergency.tracking_code }}
+                <div class="flex items-center gap-2">
+                    <h1 class="text-xl font-bold text-slate-900">Live Ambulance Tracking</h1>
+                    <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-xs font-bold">
+                        #{{ emergency.tracking_code }}
                     </span>
                 </div>
-                <p class="font-body-sm text-body-sm text-on-surface-variant">
-                    {{ emergency.category.name }} &bull; Priority: {{ emergency.priority.code }} &bull; Requested: {{ emergency.requested_at.strftime('%H:%M:%S IST') }}
+                <p class="text-xs text-slate-500 mt-0.5">
+                    {{ emergency.category.name }} &bull; Priority: {{ emergency.priority.code }} &bull; Requested: {{ emergency.requested_at.strftime('%H:%M:%S') if emergency.requested_at else 'Recent' }}
                 </p>
             </div>
         </div>
 
-        <div class="flex items-center gap-space-sm flex-wrap">
-            <span id="telemetry-status-badge" class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm font-bold flex items-center gap-1 shadow-sm">
-                <span class="w-2 h-2 rounded-full bg-surface-container-lowest animate-ping"></span>
-                <span>NAVIC L5 SYNC ACTIVE</span>
-            </span>
-            <span id="telemetry-speed-badge" class="px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface font-label-sm text-label-sm font-semibold font-mono">
-                SPEED: <strong id="telemetry-speed" class="text-primary font-bold">0 km/h</strong>
+        <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                <span>GPS Live Signal</span>
             </span>
 
             {% if emergency.current_status in ["SUBMITTED", "UNDER_REVIEW", "SEARCHING_VEHICLES", "VEHICLE_ASSIGNED", "DRIVER_ACCEPTED"] %}
             <button type="button" onclick="document.getElementById('cancelModal').classList.remove('hidden')"
-                class="px-3 py-1.5 rounded-lg bg-error-container text-on-error-container hover:bg-error hover:text-on-error font-label-sm text-label-sm font-bold transition-all">
-                Cancel Mission
+                class="px-3 py-1.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-all">
+                Cancel Request
             </button>
             {% endif %}
         </div>
     </div>
 
-    <!-- 12-Stage Visual Lifecycle Progress Engine -->
-    <div class="w-full bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30">
-        <div class="flex items-center justify-between mb-space-xs">
-            <span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-tertiary">
-                Mission Lifecycle Status
-            </span>
-            <span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded bg-primary text-on-primary font-bold font-mono" id="current-trip-status-text">
-                {{ emergency.current_status }}
-            </span>
+    <!-- Status Progress Steps -->
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-700 uppercase">Trip Progress</span>
+            <span class="font-bold text-sky-700 font-mono" id="current-trip-status-text">{{ emergency.current_status }}</span>
         </div>
-        <div class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden flex">
-            {% set progress = 10 %}
-            {% if emergency.current_status == 'SEARCHING_VEHICLES' %}{% set progress = 25 %}
-            {% elif emergency.current_status == 'VEHICLE_ASSIGNED' %}{% set progress = 40 %}
-            {% elif emergency.current_status == 'DRIVER_ACCEPTED' %}{% set progress = 50 %}
-            {% elif emergency.current_status == 'EN_ROUTE_TO_PICKUP' %}{% set progress = 65 %}
-            {% elif emergency.current_status == 'ARRIVED_AT_PICKUP' %}{% set progress = 80 %}
-            {% elif emergency.current_status == 'PATIENT_ONBOARD' %}{% set progress = 90 %}
-            {% elif emergency.current_status == 'EN_ROUTE_TO_DESTINATION' %}{% set progress = 95 %}
-            {% elif emergency.current_status == 'COMPLETED' %}{% set progress = 100 %}
-            {% endif %}
-            <div class="h-full bg-primary transition-all duration-700" style="width: {{ progress }}%"></div>
-            <div class="h-full bg-secondary-container animate-pulse" style="width: 5%"></div>
+        
+        {% set progress = 15 %}
+        {% if emergency.current_status == 'SEARCHING_VEHICLES' %}{% set progress = 25 %}
+        {% elif emergency.current_status == 'VEHICLE_ASSIGNED' %}{% set progress = 40 %}
+        {% elif emergency.current_status == 'DRIVER_ACCEPTED' %}{% set progress = 55 %}
+        {% elif emergency.current_status == 'EN_ROUTE_TO_PICKUP' %}{% set progress = 70 %}
+        {% elif emergency.current_status == 'ARRIVED_AT_PICKUP' %}{% set progress = 85 %}
+        {% elif emergency.current_status == 'PATIENT_ONBOARD' %}{% set progress = 90 %}
+        {% elif emergency.current_status == 'EN_ROUTE_TO_DESTINATION' %}{% set progress = 95 %}
+        {% elif emergency.current_status == 'COMPLETED' %}{% set progress = 100 %}
+        {% endif %}
+        
+        <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full bg-sky-600 transition-all duration-700" style="width: {{ progress }}%"></div>
         </div>
-        <div class="flex justify-between text-on-surface-variant font-label-sm text-[10px] mt-2 uppercase font-semibold">
-            <span>Requested</span>
-            <span>Allocated</span>
-            <span>En Route</span>
-            <span>Arrived Scene</span>
-            <span>In Transit</span>
-            <span>Completed</span>
+
+        <div class="grid grid-cols-5 text-center text-[11px] font-semibold text-slate-500 pt-1">
+            <span class="{% if progress >= 15 %}text-sky-700 font-bold{% endif %}">1. Requested</span>
+            <span class="{% if progress >= 40 %}text-sky-700 font-bold{% endif %}">2. Assigned</span>
+            <span class="{% if progress >= 70 %}text-sky-700 font-bold{% endif %}">3. On the Way</span>
+            <span class="{% if progress >= 85 %}text-sky-700 font-bold{% endif %}">4. At Pickup</span>
+            <span class="{% if progress >= 100 %}text-emerald-700 font-bold{% endif %}">5. Completed</span>
         </div>
     </div>
 
-    <!-- Live Map & Unit Details Split -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-space-md">
+    <!-- Live Map & Driver Details Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
         <!-- Live Map (8 Cols) -->
-        <section class="xl:col-span-8 bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <div class="flex items-center justify-between mb-space-sm pb-space-xs border-b border-outline-variant/20">
-                <div class="flex items-center gap-space-xs">
-                    <span class="material-symbols-outlined text-primary text-xl">satellite_alt</span>
-                    <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Real-Time Vehicle Position</h2>
-                </div>
-                <span class="font-label-sm text-label-sm text-on-surface-variant" id="telemetry-last-update">
-                    Telemetry Stream Connected
+        <div class="lg:col-span-8 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between text-xs">
+                <span class="font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-sky-600 text-lg">navigation</span>
+                    Live Ambulance Movement
                 </span>
+                <span class="text-slate-400" id="telemetry-last-update">Real-time GPS connected</span>
             </div>
-            <div class="relative w-full h-[520px] rounded-lg overflow-hidden border border-outline-variant/30 shadow-inner">
-                <div id="tracking-map" class="w-full h-full"></div>
+            <div class="w-full h-[460px] rounded-xl overflow-hidden border border-slate-200 relative">
+                <div id="tracking-map" class="w-full h-full" style="background: #e2e8f0;"></div>
             </div>
-        </section>
+        </div>
 
-        <!-- Assigned Unit & Paramedic Crew (4 Cols) -->
-        <section class="xl:col-span-4 flex flex-col space-y-space-md">
+        <!-- Driver / Ambulance Card (4 Cols) -->
+        <div class="lg:col-span-4 space-y-4">
+            
             {% if assignment and assignment.vehicle %}
             {% set veh = assignment.vehicle %}
-            <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 space-y-3">
-                <div class="flex items-center justify-between border-b border-outline-variant/20 pb-space-xs">
-                    <span class="font-label-sm text-label-sm uppercase font-bold text-primary">Dispatched Unit</span>
-                    <span class="font-headline-sm text-headline-sm font-bold text-secondary">03:20 MIN ETA</span>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Assigned Ambulance</span>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">DISPATCHED</span>
                 </div>
 
-                <div class="flex items-center gap-space-md">
-                    <div class="w-14 h-14 rounded-xl bg-surface-container-high overflow-hidden shrink-0">
-                        <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoA6q69580uoMNDaoCYIjCGkZiZTHUxYoyjJKjYUfvK286MyNG6fd2GU69IYaYl03qMeO18zWC3u79Ghh4mN3ZyFzUi5afW6JOBzFTE0ULXsDjziwwIiBPH787KVBIUd91FpQHeCbOoGAY6dKioDbJC3giwey-cGOXYZO2RFtlbVe1Yxu3YCAgriaOYRwoaMjKk6oFT5lJoIvZ7ugHBozQULbCOzLkYDZqjL6QVEHB" alt="Crew Portrait"/>
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-2xl">ambulance</span>
                     </div>
                     <div>
-                        <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">{{ veh.registration_number }}</h3>
-                        <p class="font-label-md text-label-md text-primary font-semibold">{{ veh.make }} {{ veh.model }} ({{ veh.vehicle_type.code }})</p>
-                        <p class="font-body-sm text-body-sm text-on-surface-variant">Driver: <strong>{{ veh.current_driver.user.full_name if veh.current_driver else 'Officer On-Duty' }}</strong></p>
+                        <h3 class="text-base font-bold text-slate-900 font-mono">{{ veh.registration_number }}</h3>
+                        <p class="text-xs text-slate-500">{{ veh.make }} {{ veh.model }} &bull; {{ veh.vehicle_type.name }}</p>
                     </div>
                 </div>
 
-                <div class="bg-surface-container-low p-3 rounded-lg space-y-1 text-body-sm">
+                <div class="bg-slate-50 p-3.5 rounded-xl space-y-2 text-xs border border-slate-100">
                     <div class="flex justify-between">
-                        <span class="text-on-surface-variant">Provider:</span>
-                        <strong class="text-on-surface">{{ veh.provider.organization_name }}</strong>
+                        <span class="text-slate-500">Provider:</span>
+                        <strong class="text-slate-800">{{ veh.provider.organization_name }}</strong>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-on-surface-variant">Driver Contact:</span>
-                        <a href="tel:{{ veh.current_driver.user.phone_number if veh.current_driver else '108' }}" class="text-primary font-bold">
-                            {{ veh.current_driver.user.phone_number if veh.current_driver else '108 Toll-Free' }}
-                        </a>
+                        <span class="text-slate-500">Driver Name:</span>
+                        <strong class="text-slate-800">{{ veh.current_driver.user.full_name if veh.current_driver else 'Paramedic Driver' }}</strong>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-on-surface-variant">Equipment:</span>
-                        <span class="text-on-surface font-semibold">LifePak 15 + Ventilator</span>
+                        <span class="text-slate-500">Driver Phone:</span>
+                        <strong class="text-sky-700">{{ veh.current_driver.user.phone_number if veh.current_driver else '108' }}</strong>
                     </div>
                 </div>
 
                 <a href="tel:{{ veh.current_driver.user.phone_number if veh.current_driver else '108' }}"
-                    class="w-full py-2.5 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-bold shadow transition-all flex items-center justify-center gap-2 text-decoration-none">
-                    <span class="material-symbols-outlined text-lg">call</span>
-                    <span>Direct Call Paramedic Unit</span>
+                    class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-base">call</span>
+                    <span>Call Ambulance Driver</span>
                 </a>
             </div>
             {% else %}
-            <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 text-center space-y-2">
-                <span class="material-symbols-outlined text-primary text-3xl animate-spin">progress_activity</span>
-                <h4 class="font-headline-sm text-headline-sm font-bold text-on-surface">Evaluating Candidate Ambulances</h4>
-                <p class="font-body-sm text-body-sm text-on-surface-variant">
-                    Deterministic multi-criteria engine ranking nearest eligible units. Live assignment broadcast expected within 15 seconds.
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 text-center space-y-3">
+                <span class="material-symbols-outlined text-sky-600 text-3xl animate-spin">progress_activity</span>
+                <h4 class="text-sm font-bold text-slate-900">Assigning Closest Ambulance</h4>
+                <p class="text-xs text-slate-500">
+                    Our smart dispatch engine is identifying the nearest available vehicle to your pickup location.
                 </p>
             </div>
             {% endif %}
 
-            <!-- Incident Details Recap -->
-            <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 space-y-2">
-                <span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-surface block">
-                    Incident Dispatch Dossier
-                </span>
-                <div class="bg-surface-container-low p-3 rounded-lg space-y-1.5 text-body-sm">
+            <!-- Incident Details Box -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3 text-xs">
+                <span class="font-bold uppercase tracking-wider text-slate-700 block">Incident Details</span>
+                <div class="space-y-2">
                     <div>
-                        <span class="text-on-surface-variant text-xs block">Pickup Address:</span>
-                        <strong class="text-on-surface">{{ emergency.pickup_address }}</strong>
+                        <span class="text-slate-400 block text-[11px]">Pickup Location:</span>
+                        <span class="text-slate-800 font-medium block">{{ emergency.pickup_address }}</span>
                     </div>
                     <div>
-                        <span class="text-on-surface-variant text-xs block">Caller Name &amp; Contact:</span>
-                        <span class="text-on-surface">{{ emergency.caller_name }} &bull; {{ emergency.caller_phone }}</span>
+                        <span class="text-slate-400 block text-[11px]">Caller:</span>
+                        <span class="text-slate-800">{{ emergency.caller_name }} ({{ emergency.caller_phone }})</span>
                     </div>
                     {% if emergency.patient_condition %}
                     <div>
-                        <span class="text-on-surface-variant text-xs block">Patient Condition:</span>
-                        <span class="text-error font-medium">{{ emergency.patient_condition }}</span>
+                        <span class="text-slate-400 block text-[11px]">Condition:</span>
+                        <span class="text-red-700 font-medium">{{ emergency.patient_condition }}</span>
                     </div>
                     {% endif %}
                 </div>
             </div>
-        </section>
+
+        </div>
+
     </div>
+
 </div>
 
 <!-- Cancel Request Modal -->
-<div id="cancelModal" class="hidden fixed inset-0 z-50 bg-inverse-surface/50 backdrop-blur-sm flex items-center justify-center p-space-md">
-    <div class="bg-surface-container-lowest rounded-2xl max-w-md w-full p-space-xl shadow-2xl relative border border-error/30">
-        <h3 class="font-headline-sm text-headline-sm font-bold text-error mb-2">Cancel Emergency Request</h3>
-        <p class="font-body-sm text-body-sm text-on-surface-variant mb-4">
-            Are you sure you want to cancel this emergency request? Dispatched vehicle crews will be reassigned immediately.
+<div id="cancelModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+        <h3 class="text-base font-bold text-red-600 mb-2">Cancel Emergency Request</h3>
+        <p class="text-xs text-slate-500 mb-4">
+            Are you sure you want to cancel this emergency call? The assigned ambulance will be released.
         </p>
-        <form action="/emergency/tracking/{{ emergency.tracking_code }}/cancel" method="POST" class="space-y-3">
-            <input type="text" name="reason" required placeholder="Reason for cancellation (e.g. false alarm, private transport)"
-                class="w-full p-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-md border border-outline-variant outline-none"/>
+        <form action="/emergency/tracking/{{ emergency.tracking_code }}/cancel" method="POST" class="space-y-3 text-xs">
+            <input type="text" name="reason" required placeholder="Reason for cancellation (e.g. private vehicle arranged)"
+                class="w-full p-2.5 rounded-xl border border-slate-300 outline-none text-slate-800"/>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="document.getElementById('cancelModal').classList.add('hidden')"
-                    class="px-4 py-2 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md">
+                    class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50">
                     Keep Active
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-lg bg-error text-on-error font-label-md text-label-md font-bold">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold">
                     Confirm Cancellation
                 </button>
             </div>
@@ -204,71 +195,60 @@
 {% block extra_scripts %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const pickupLat = {{ emergency.pickup_latitude }};
-    const pickupLng = {{ emergency.pickup_longitude }};
-    const map = L.map('tracking-map').setView([pickupLat, pickupLng], 14);
+    const defaultLat = {{ emergency.pickup_latitude or 28.6328 }};
+    const defaultLng = {{ emergency.pickup_longitude or 77.2197 }};
 
+    const map = L.map('tracking-map').setView([defaultLat, defaultLng], 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap | Rajya Raksha Telemetry'
+        attribution: '&copy; OpenStreetMap'
     }).addTo(map);
 
-    // Incident Marker
-    const incidentIcon = L.divIcon({
-        className: 'incident-pin',
-        html: '<div style="background-color: #ba1a1a; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 10px rgba(186,26,26,0.5); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:16px;">emergency</span></div>',
+    // Patient Pickup Marker
+    const pickupIcon = L.divIcon({
+        className: 'custom-pickup-marker',
+        html: '<div style="background-color: #dc2626; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(220,38,38,0.6); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:16px;">person_pin_circle</span></div>',
         iconSize: [28, 28],
         iconAnchor: [14, 14]
     });
-    L.marker([pickupLat, pickupLng], { icon: incidentIcon }).addTo(map).bindPopup("<b>Pickup Location</b><br>{{ emergency.pickup_address }}");
+    L.marker([defaultLat, defaultLng], { icon: pickupIcon }).addTo(map)
+        .bindPopup("<b>Pickup Location</b><br>{{ emergency.pickup_address }}");
 
-    // Vehicle Marker (if assigned)
-    let vehicleMarker = null;
+    // Ambulance Marker
     {% if assignment and assignment.vehicle and assignment.vehicle.current_latitude and assignment.vehicle.current_longitude %}
-        const vLat = {{ assignment.vehicle.current_latitude }};
-        const vLng = {{ assignment.vehicle.current_longitude }};
-        const vIcon = L.divIcon({
-            className: 'vehicle-pin',
-            html: '<div style="background-color: #005c55; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 10px rgba(0,92,85,0.5); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:16px;">ambulance</span></div>',
-            iconSize: [28, 28],
-            iconAnchor: [14, 14]
-        });
-        vehicleMarker = L.marker([vLat, vLng], { icon: vIcon }).addTo(map).bindPopup("<b>{{ assignment.vehicle.registration_number }}</b><br>En Route");
+    const vLat = {{ assignment.vehicle.current_latitude }};
+    const vLng = {{ assignment.vehicle.current_longitude }};
+    const ambulanceIcon = L.divIcon({
+        className: 'custom-amb-marker',
+        html: '<div style="background-color: #0284c7; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(2,132,199,0.6); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:16px;">ambulance</span></div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+    });
+    const vehicleMarker = L.marker([vLat, vLng], { icon: ambulanceIcon }).addTo(map)
+        .bindPopup("<b>Ambulance {{ assignment.vehicle.registration_number }}</b><br>En route to pickup");
+    
+    // Fit bounds to show both
+    map.fitBounds([[defaultLat, defaultLng], [vLat, vLng]], { padding: [50, 50] });
     {% endif %}
 
-    // Connect WebSocket
+    // WebSocket /ws/tracking/{emergency_id}
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${proto}//${window.location.host}/ws/tracking/{{ emergency.id }}`;
     try {
         const ws = new WebSocket(wsUrl);
-        ws.onmessage = function(event) {
+        ws.onmessage = function (event) {
             try {
-                const msg = JSON.parse(event.data);
-                if (msg.type === 'LOCATION_UPDATE' && msg.data) {
-                    const lat = msg.data.latitude;
-                    const lng = msg.data.longitude;
-                    const speed = msg.data.speed || 0;
-                    document.getElementById('telemetry-speed').textContent = Math.round(speed) + ' km/h';
-                    document.getElementById('telemetry-last-update').textContent = 'Just now';
-
-                    if (vehicleMarker) {
-                        vehicleMarker.setLatLng([lat, lng]);
-                    } else {
-                        const vIcon = L.divIcon({
-                            className: 'vehicle-pin',
-                            html: '<div style="background-color: #005c55; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #fff; display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:16px;">ambulance</span></div>',
-                            iconSize: [28, 28],
-                            iconAnchor: [14, 14]
-                        });
-                        vehicleMarker = L.marker([lat, lng], { icon: vIcon }).addTo(map);
-                    }
-                } else if (msg.type === 'TRIP_PROGRESS' && msg.data) {
-                    const stEl = document.getElementById('current-trip-status-text');
-                    if (stEl) stEl.textContent = msg.data.status;
+                const data = JSON.parse(event.data);
+                if (data.status) {
+                    const statusText = document.getElementById('current-trip-status-text');
+                    if (statusText) statusText.textContent = data.status;
+                }
+                if (data.latitude && data.longitude && typeof vehicleMarker !== 'undefined') {
+                    vehicleMarker.setLatLng([data.latitude, data.longitude]);
                 }
             } catch(e) {}
         };
     } catch(err) {
-        console.warn("WebSocket tracking could not connect:", err);
+        console.warn("Tracking WebSocket error:", err);
     }
 });
 </script>

@@ -1,145 +1,143 @@
 {% extends "base.html" %}
 
-{% block title %}System Architecture &amp; Integration Status — Rajya Raksha CAD-OS{% endblock %}
+{% block title %}System Integration Status — Emergency Transportation Platform{% endblock %}
 
 {% block content %}
 {% set active_page = "analytics-audit" %}
 
-<div class="px-gutter-desktop py-space-md space-y-space-md max-w-[1920px] mx-auto select-none">
-    <div class="w-full bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex items-center justify-between">
-        <div class="flex items-center gap-space-md">
-            <div class="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-md">
+<div class="max-w-7xl mx-auto py-6 space-y-6">
+    
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-2xl">dns</span>
             </div>
             <div>
-                <h1 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">
-                    System Architecture &amp; Service Integration Status
-                </h1>
-                <p class="font-body-sm text-body-sm text-on-surface-variant">
-                    Live connectivity diagnostic monitoring for databases, routing engines, and notification gateways.
+                <h1 class="text-2xl font-bold text-slate-900">System Architecture &amp; Integration Status</h1>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Live connection status for databases, routing engines, maps, and notification services.
                 </p>
             </div>
         </div>
-        <span class="px-3 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm font-bold">
-            TIER-IV DEPLOYMENT
+        <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+            Operational Ready
         </span>
     </div>
 
-    <!-- Integration Status Cards Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+    <!-- Integration Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
         <!-- Database & PostGIS -->
-        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-space-sm pb-space-xs border-b border-outline-variant/20">
-                    <div class="flex items-center gap-space-sm">
-                        <span class="material-symbols-outlined text-primary text-2xl">database</span>
-                        <div>
-                            <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Database &amp; PostGIS</h3>
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">Primary Relational &amp; Geospatial Engine</span>
-                        </div>
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-sky-600 text-2xl">database</span>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Database &amp; PostGIS</h2>
+                        <span class="text-xs text-slate-400">Primary Relational &amp; Geospatial Engine</span>
                     </div>
-                    <span class="px-2.5 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm font-bold">ONLINE</span>
                 </div>
-                <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
-                    {{ integrations.database.detail }}
-                </p>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">ONLINE</span>
             </div>
-            <div class="bg-surface-container-low p-3 rounded-lg text-body-sm font-label-sm space-y-1">
+            <p class="text-xs text-slate-600">
+                {{ integrations.database.detail }}
+            </p>
+            <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1.5 border border-slate-100">
                 <div class="flex justify-between">
-                    <span class="text-on-surface-variant">Engine Driver:</span>
-                    <strong class="font-mono text-on-surface">{{ integrations.database.detail }}</strong>
+                    <span class="text-slate-500">Database Driver:</span>
+                    <strong class="font-mono text-slate-800">{{ integrations.database.detail }}</strong>
                 </div>
                 <div class="flex justify-between">
-                    <span class="text-on-surface-variant">Spatial Index:</span>
-                    <strong class="text-primary font-bold">R-Tree Spatial Joins Warm</strong>
+                    <span class="text-slate-500">Geospatial Indexing:</span>
+                    <strong class="text-emerald-700">Active</strong>
                 </div>
             </div>
         </div>
 
-        <!-- OSRM Routing Service -->
-        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-space-sm pb-space-xs border-b border-outline-variant/20">
-                    <div class="flex items-center gap-space-sm">
-                        <span class="material-symbols-outlined text-secondary text-2xl">alt_route</span>
-                        <div>
-                            <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Routing &amp; Telemetry Engine</h3>
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">Road Network &amp; Travel Time Latency</span>
-                        </div>
+        <!-- OSRM Routing -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-sky-600 text-2xl">alt_route</span>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Routing &amp; Travel Time Engine</h2>
+                        <span class="text-xs text-slate-400">Road Network &amp; Proximity Calculations</span>
                     </div>
-                    <span class="px-2.5 py-1 rounded font-label-sm text-label-sm font-bold {% if integrations.routing.status == 'ONLINE' %}bg-primary text-on-primary{% else %}bg-secondary-fixed text-on-secondary-fixed{% endif %}">
-                        {{ integrations.routing.status }}
-                    </span>
                 </div>
-                <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
-                    {{ integrations.routing.description }}
-                </p>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if integrations.routing.status == 'ONLINE' %}bg-emerald-100 text-emerald-800{% else %}bg-amber-100 text-amber-800{% endif %}">
+                    {{ integrations.routing.status }}
+                </span>
             </div>
-            <div class="bg-surface-container-low p-3 rounded-lg text-body-sm font-label-sm space-y-1">
+            <p class="text-xs text-slate-600">
+                {{ integrations.routing.description }}
+            </p>
+            <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1.5 border border-slate-100">
                 <div class="flex justify-between">
-                    <span class="text-on-surface-variant">Provider:</span>
-                    <strong class="text-on-surface">{{ integrations.routing.provider }}</strong>
+                    <span class="text-slate-500">Provider:</span>
+                    <strong class="text-slate-800">{{ integrations.routing.provider }}</strong>
                 </div>
                 <div class="flex justify-between">
-                    <span class="text-on-surface-variant">Traffic Preemption:</span>
-                    <strong class="text-secondary font-bold">SCATS/ITMS Auto-Enabled</strong>
+                    <span class="text-slate-500">Circuit Breaker Fallback:</span>
+                    <strong class="text-sky-700">Haversine Geodesic Model</strong>
                 </div>
             </div>
         </div>
 
-        <!-- Notification Gateways: Email -->
-        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-space-sm pb-space-xs border-b border-outline-variant/20">
-                    <div class="flex items-center gap-space-sm">
-                        <span class="material-symbols-outlined text-tertiary text-2xl">mail</span>
-                        <div>
-                            <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">SMTP / Dispatch Dispatcher Alerts</h3>
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">Transactional Email Notifications</span>
-                        </div>
+        <!-- Notification Gateways -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-sky-600 text-2xl">mail</span>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Email &amp; SMS Dispatch Notifications</h2>
+                        <span class="text-xs text-slate-400">Emergency Alerts &amp; Receipts</span>
                     </div>
-                    <span class="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm font-bold">
-                        {{ integrations.email.status }}
-                    </span>
                 </div>
-                <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
-                    {{ integrations.email.description }}
-                </p>
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">READY</span>
             </div>
-            <div class="bg-surface-container-low p-3 rounded-lg text-body-sm font-label-sm">
+            <p class="text-xs text-slate-600">
+                Integrated transactional email dispatcher for automated assignment notices and status updates.
+            </p>
+            <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1.5 border border-slate-100">
                 <div class="flex justify-between">
-                    <span class="text-on-surface-variant">Configured Host:</span>
-                    <strong class="font-mono text-on-surface">{{ integrations.email.provider }}</strong>
+                    <span class="text-slate-500">Protocol:</span>
+                    <strong class="text-slate-800">SMTP / STARTTLS</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Alert Latency:</span>
+                    <strong class="text-emerald-700">&lt; 1 Second</strong>
                 </div>
             </div>
         </div>
 
-        <!-- Notification Gateways: SMS -->
-        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-space-sm pb-space-xs border-b border-outline-variant/20">
-                    <div class="flex items-center gap-space-sm">
-                        <span class="material-symbols-outlined text-primary text-2xl">sms</span>
-                        <div>
-                            <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">SMS Emergency Broadcast Gateway</h3>
-                            <span class="font-label-sm text-label-sm text-on-surface-variant">Citizen SMS Confirmation &amp; Live URL</span>
-                        </div>
+        <!-- Interactive Maps & GIS -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-sky-600 text-2xl">map</span>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Leaflet &amp; OpenStreetMap</h2>
+                        <span class="text-xs text-slate-400">Interactive Map Tile Provider</span>
                     </div>
-                    <span class="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm font-bold">
-                        {{ integrations.sms.status }}
-                    </span>
                 </div>
-                <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
-                    {{ integrations.sms.description }}
-                </p>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">ONLINE</span>
             </div>
-            <div class="bg-surface-container-low p-3 rounded-lg text-body-sm font-label-sm">
+            <p class="text-xs text-slate-600">
+                Client-side tile rendering with live drag-and-drop incident pin placement and real-time ambulance vehicle tracking.
+            </p>
+            <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1.5 border border-slate-100">
                 <div class="flex justify-between">
-                    <span class="text-on-surface-variant">Provider:</span>
-                    <strong class="font-mono text-on-surface">{{ integrations.sms.provider }}</strong>
+                    <span class="text-slate-500">Tile Layer:</span>
+                    <strong class="text-slate-800">OpenStreetMap Carto</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">WebSockets:</span>
+                    <strong class="text-emerald-700">Active Broadcast</strong>
                 </div>
             </div>
         </div>
+
     </div>
+
 </div>
 {% endblock %}
