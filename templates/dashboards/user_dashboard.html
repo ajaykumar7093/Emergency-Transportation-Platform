@@ -106,12 +106,32 @@
                     </p>
                 </div>
                 
-                <a href="/emergency/tracking/{{ req.tracking_code }}"
-                    class="py-3 px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2">
-                    <span class="material-symbols-outlined text-base">map</span>
-                    <span>Track Ambulance Live</span>
-                </a>
+                <div class="flex items-center gap-2">
+                    <a href="/emergency/tracking/{{ req.tracking_code }}"
+                        class="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5">
+                        <span class="material-symbols-outlined text-base">map</span>
+                        <span>Track Live</span>
+                    </a>
+                    <form action="/emergency/tracking/{{ req.tracking_code }}/cancel" method="POST" onsubmit="return confirm('Are you sure you want to cancel this emergency ambulance request?');">
+                        <input type="hidden" name="tracking_code" value="{{ req.tracking_code }}">
+                        <input type="hidden" name="reason" value="Cancelled from citizen dashboard">
+                        <button type="submit" class="py-2.5 px-3.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 font-bold text-xs flex items-center gap-1 transition-colors">
+                            <span class="material-symbols-outlined text-sm">cancel</span>
+                            <span>Cancel Call</span>
+                        </button>
+                    </form>
+                </div>
             </div>
+
+            {% if req.current_status in ['SEARCHING_VEHICLES', 'SUBMITTED', 'UNDER_REVIEW'] and req.cancellation_reason and 'Driver' in req.cancellation_reason %}
+            <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 flex items-start gap-3">
+                <span class="material-symbols-outlined text-amber-600 text-xl shrink-0 mt-0.5 animate-pulse">crisis_alert</span>
+                <div class="space-y-1">
+                    <p class="font-black text-xs text-amber-950">{{ req.cancellation_reason }}</p>
+                    <p class="text-[11px] text-amber-800">Our dispatch radar is actively searching for another nearby ambulance. Live re-broadcast in progress.</p>
+                </div>
+            </div>
+            {% endif %}
 
             <!-- Clear 5-Step Progress Tracker -->
             <div>

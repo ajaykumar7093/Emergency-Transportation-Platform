@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Emergency Transportation Platform{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-16 px-4 text-center">
+    <div class="bg-white rounded-3xl p-8 sm:p-12 border border-slate-200 shadow-sm space-y-6">
+        
+        <div class="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center {% if status_code == 404 %}bg-sky-50 text-sky-600{% elif status_code == 403 %}bg-amber-50 text-amber-600{% else %}bg-red-50 text-red-600{% endif %}">
+            <span class="material-symbols-outlined text-4xl">
+                {% if status_code == 404 %}explore_off{% elif status_code == 403 %}lock{% elif status_code == 422 %}error_outline{% else %}warning{% endif %}
+            </span>
+        </div>
+
+        <div class="space-y-2">
+            <span class="px-3 py-1 rounded-full text-xs font-bold font-mono {% if status_code == 404 %}bg-sky-100 text-sky-800{% elif status_code == 403 %}bg-amber-100 text-amber-800{% else %}bg-red-100 text-red-800{% endif %}">
+                HTTP {{ status_code }}
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">{{ title }}</h1>
+            <p class="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+                {{ message }}
+            </p>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-3">
+            <a href="{{ back_url or '/dashboard' }}" class="px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs transition-all flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-base">arrow_back</span>
+                <span>Go Back</span>
+            </a>
+            {% if current_user and (current_user.has_role('admin') or current_user.has_role('dispatcher')) %}
+            <a href="/dispatch" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-base">dashboard</span>
+                <span>Dispatch Console</span>
+            </a>
+            {% else %}
+            <a href="/dashboard" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-base">home</span>
+                <span>Return to Home</span>
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="pt-2 text-xs text-slate-400">
+            <span>24/7 Emergency Dispatch Helpline: <strong class="text-slate-600 font-bold">108 / 112</strong></span>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

@@ -7,3 +7,14 @@ __pycache__/
 .env
 .DS_Store
 *.log
+
+# Python virtual environments
+.venv/
+venv/
+
+# IDE settings
+.idea/
+.vscode/
+
+# Temporary files
+scratch/

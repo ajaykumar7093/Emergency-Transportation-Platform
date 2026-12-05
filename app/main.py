@@ -72,21 +72,191 @@ app.include_router(provider_views.router)
 app.include_router(admin_views.router)
 
 
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.templating import Jinja2Templates
+
+templates = Jinja2Templates(directory="templates")
+
+def is_html_request(request: Request) -> bool:
+    accept = request.headers.get("accept", "")
+    return "text/html" in accept or "application/xhtml+xml" in accept or "*/*" in accept
+
+
 @app.get("/")
 def root_redirect():
-    return RedirectResponse(url="/login")
+    return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+
+
+# Route Aliases & Quick Redirects
+@app.get("/admin")
+@app.get("/admin/")
+@app.get("/admin/dashboard")
+def admin_redirect():
+    return RedirectResponse(url="/dispatch", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/driver")
+@app.get("/driver/")
+def driver_redirect():
+    return RedirectResponse(url="/driver/dashboard", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/provider")
+@app.get("/provider/")
+def provider_redirect():
+    return RedirectResponse(url="/provider/dashboard", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/user")
+@app.get("/user/")
+def user_redirect():
+    return RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/emergency")
+def emergency_redirect():
+    return RedirectResponse(url="/emergency/new", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/emergencies")
+def emergencies_redirect():
+    return RedirectResponse(url="/dispatch", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/vehicles")
+@app.get("/fleet")
+def fleet_redirect():
+    return RedirectResponse(url="/admin/fleet", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/analytics")
+def analytics_redirect():
+    return RedirectResponse(url="/admin/analytics", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/audit")
+@app.get("/audit-logs")
+def audit_redirect():
+    return RedirectResponse(url="/admin/audit-logs", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/integrations")
+def integrations_redirect():
+    return RedirectResponse(url="/admin/integrations", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/tracking")
+def tracking_redirect():
+    return RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/map")
+@app.get("/hospitals")
+def dispatch_alias_redirect():
+    return RedirectResponse(url="/dispatch", status_code=status.HTTP_302_FOUND)
 
 
 # Global Exception Handlers
-@app.exception_handler(401)
-async def unauthorized_exception_handler(request: Request, exc):
-    # Check if this is an API call or a web browser navigation
-    if request.url.path.startswith(settings.API_V1_STR):
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if request.url.path.startswith(settings.API_V1_STR) or not is_html_request(request):
         return JSONResponse(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            content={"detail": getattr(exc, "detail", "Not authenticated")}
+            status_code=exc.status_code,
+            content={"detail": exc.detail}
         )
-    return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+
+    if exc.status_code == 401:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+    elif exc.status_code == 404:
+        return templates.TemplateResponse(
+            request=request,
+            name="components/error_page.html",
+            context={
+                "status_code": 404,
+                "title": "Page Not Found",
+                "message": str(exc.detail) if exc.detail != "Not Found" else "The requested page or incident record could not be found.",
+                "back_url": request.headers.get("referer", "/dashboard")
+            },
+            status_code=404
+        )
+    elif exc.status_code == 403:
+        return templates.TemplateResponse(
+            request=request,
+            name="components/error_page.html",
+            context={
+                "status_code": 403,
+                "title": "Access Restricted",
+                "message": str(exc.detail) if exc.detail != "Forbidden" else "You do not have administrative privileges for this area.",
+                "back_url": "/dashboard"
+            },
+            status_code=403
+        )
+    else:
+        return templates.TemplateResponse(
+            request=request,
+            name="components/error_page.html",
+            context={
+                "status_code": exc.status_code,
+                "title": f"HTTP {exc.status_code}",
+                "message": str(exc.detail),
+                "back_url": "/dashboard"
+            },
+            status_code=exc.status_code
+        )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith(settings.API_V1_STR) or not is_html_request(request):
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={"detail": jsonable_encoder(exc.errors())}
+        )
+
+    # Format human-readable message for browser forms
+    errors = []
+    for err in exc.errors():
+        loc = err.get("loc", [])
+        field_name = loc[-1] if loc else "input"
+        msg = err.get("msg", "Invalid value")
+        errors.append(f"{field_name}: {msg}")
+    err_text = "; ".join(errors)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="components/error_page.html",
+        context={
+            "status_code": 422,
+            "title": "Form Input Error",
+            "message": f"Unable to process form submission. Please check: {err_text}",
+            "back_url": request.headers.get("referer", "/dashboard")
+        },
+        status_code=422
+    )
+
+
+@app.exception_handler(Exception)
+async def generic_exception_handler(request: Request, exc: Exception):
+    logger.exception(f"Unhandled server error on {request.url.path}: {exc}")
+    if request.url.path.startswith(settings.API_V1_STR) or not is_html_request(request):
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"detail": "Internal server error"}
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="components/error_page.html",
+        context={
+            "status_code": 500,
+            "title": "Platform Error",
+            "message": "An unexpected error occurred while processing your request. Please try again or return to the console.",
+            "back_url": "/dashboard"
+        },
+        status_code=500
+    )
 
 
 @app.get("/health")

@@ -18,8 +18,37 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=Token)
-def login(login_req: LoginRequest, response: Response, db: Session = Depends(get_db)):
-    user = auth_service.authenticate_user(db, login_req.email, login_req.password)
+async def login(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db)
+):
+    content_type = request.headers.get("content-type", "")
+    email = None
+    password = None
+
+    if "application/json" in content_type:
+        try:
+            body = await request.json()
+            email = body.get("email") or body.get("username")
+            password = body.get("password")
+        except Exception:
+            pass
+    else:
+        try:
+            form = await request.form()
+            email = form.get("email") or form.get("username")
+            password = form.get("password")
+        except Exception:
+            pass
+
+    if not email or not password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email/username and password are required."
+        )
+
+    user = auth_service.authenticate_user(db, str(email), str(password))
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

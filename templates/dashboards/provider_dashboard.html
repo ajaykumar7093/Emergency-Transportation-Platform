@@ -7,6 +7,13 @@
 
 <div class="max-w-7xl mx-auto py-6 space-y-6">
     
+    {% if error %}
+    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+        <span class="material-symbols-outlined text-red-600 text-base">error</span>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
     <!-- Top Fleet Provider Header -->
     <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-4">
@@ -187,7 +194,7 @@
 </div>
 
 <!-- Register New Vehicle Modal -->
-<div id="newVehicleModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+<div id="newVehicleModal" style="z-index: 99999 !important;" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
         <div class="flex items-center justify-between mb-4">
             <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -231,14 +238,19 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-3 gap-3">
                 <div>
-                    <label class="block font-bold text-slate-700 uppercase mb-1">Passenger Capacity</label>
-                    <input type="number" name="capacity" value="2" min="1" max="10"
+                    <label class="block font-bold text-slate-700 uppercase mb-1">Year</label>
+                    <input type="number" name="year" required value="2024" min="1990" max="2030"
                         class="w-full p-2.5 rounded-xl border border-slate-300 text-slate-800 outline-none"/>
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 uppercase mb-1">Base Station / City</label>
+                    <label class="block font-bold text-slate-700 uppercase mb-1">Capacity</label>
+                    <input type="number" name="passenger_capacity" value="2" min="1" max="10"
+                        class="w-full p-2.5 rounded-xl border border-slate-300 text-slate-800 outline-none"/>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 uppercase mb-1">Base Depot</label>
                     <input type="text" name="base_station_name" placeholder="Central Depot"
                         class="w-full p-2.5 rounded-xl border border-slate-300 text-slate-800 outline-none"/>
                 </div>

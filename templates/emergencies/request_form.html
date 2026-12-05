@@ -15,7 +15,7 @@
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Request Emergency Transportation</h1>
                 <p class="text-xs text-slate-500 mt-0.5">
-                    Please provide pickup location and patient information for immediate dispatch.
+                    Covers all cities and districts across <strong class="text-slate-700">Andhra Pradesh</strong> and <strong class="text-slate-700">Telangana</strong> with instant dispatch.
                 </p>
             </div>
         </div>
@@ -29,8 +29,8 @@
 
         <form action="/emergency/new" method="POST" class="space-y-6">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="hidden" id="pickup_latitude" name="pickup_latitude" value="28.6328" required>
-            <input type="hidden" id="pickup_longitude" name="pickup_longitude" value="77.2197" required>
+            <input type="hidden" id="pickup_latitude" name="pickup_latitude" value="17.4239" required>
+            <input type="hidden" id="pickup_longitude" name="pickup_longitude" value="78.4519" required>
             <input type="hidden" id="destination_latitude" name="destination_latitude" value="">
             <input type="hidden" id="destination_longitude" name="destination_longitude" value="">
 
@@ -48,7 +48,7 @@
                         </label>
                         <select name="category_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 bg-white outline-none">
                             {% for cat in categories %}
-                            <option value="{{ cat.id }}">{{ cat.name }} ({{ cat.default_priority.code }})</option>
+                            <option value="{{ cat.id }}" {% if (selected_preset == 'cardiac' and 'Cardiac' in cat.name) or (selected_preset == 'trauma' and 'Trauma' in cat.name) or (selected_preset == 'stroke' and 'Neuro' in cat.name) or (selected_preset == 'respiratory' and 'Respiratory' in cat.name) %}selected{% endif %}>{{ cat.name }} ({{ cat.default_priority.code }})</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -92,37 +92,315 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Symptoms / Condition</label>
-                        <input type="text" name="patient_condition" placeholder="e.g. Chest pain, difficulty breathing"
+                        <input type="text" name="patient_condition" value="{% if selected_preset == 'cardiac' %}Severe chest pain / possible heart attack{% elif selected_preset == 'trauma' %}Road trauma / severe physical accident{% elif selected_preset == 'stroke' %}Acute stroke / facial numbness and slurred speech{% elif selected_preset == 'respiratory' %}Acute asthma / severe breathing difficulty{% endif %}" placeholder="e.g. Severe chest pain, breathing difficulty"
                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 outline-none"/>
                     </div>
                 </div>
             </div>
 
-            <!-- Step 3: Pickup Location -->
-            <div class="space-y-3 pt-4 border-t border-slate-100">
-                <div class="flex items-center justify-between">
+            <!-- Step 3: Pickup Location (AP & Telangana Enhanced) -->
+            <div class="space-y-4 pt-4 border-t border-slate-100">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-base">location_on</span>
-                        3. Pickup Location
+                        3. Incident Pickup Location (Andhra Pradesh &amp; Telangana)
                     </span>
-                    <button type="button" onclick="locatePickup()" class="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1">
+                    <button type="button" onclick="locatePickup()" class="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 transition-colors">
                         <span class="material-symbols-outlined text-base">my_location</span>
-                        <span>Use My Current Location</span>
+                        <span>Use My Current GPS Location</span>
                     </button>
                 </div>
 
+                <!-- Fast City Selector Dropdown & Quick Hub Buttons -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-700 shrink-0 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sky-600 text-base">map</span>
+                            Select District / City / Town (AP &amp; Telangana):
+                        </label>
+                        <div class="relative grow max-w-xs">
+                            <span class="material-symbols-outlined absolute left-2.5 top-2.5 text-slate-400 text-sm">search</span>
+                            <input type="text" id="area-filter-input" onkeyup="filterAreas(this.value)" placeholder="Search any area or district..."
+                                class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-200"/>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-stretch gap-3">
+                        <select id="city-selector" onchange="onCitySelected(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-xs sm:text-sm font-semibold text-slate-900 bg-white outline-none">
+                            <option value="">-- Choose any District or Area in Telangana or Andhra Pradesh --</option>
+                            
+                            <optgroup label="🌟 Telangana State (TS) — All 33 Districts &amp; Major Hubs">
+                                <!-- Hyderabad -->
+                                <option value="17.4239,78.4519,Banjara Hills / Punjagutta, Hyderabad, Telangana" selected>Hyderabad — Central / Banjara Hills / Punjagutta</option>
+                                <option value="17.4435,78.3772,Gachibowli / HITEC City / Madhapur, Hyderabad, Telangana">Hyderabad — HITEC City / Gachibowli / Madhapur</option>
+                                <option value="17.4401,78.5034,Secunderabad Station / Gandhi Hospital, Hyderabad, Telangana">Hyderabad — Secunderabad / Gandhi Hospital</option>
+                                <option value="17.3705,78.4789,Charminar / Osmania General Hospital, Hyderabad, Telangana">Hyderabad — Charminar / Osmania General Hospital</option>
+                                <option value="17.3688,78.5307,Dilsukhnagar / LB Nagar, Hyderabad, Telangana">Hyderabad — Dilsukhnagar / LB Nagar</option>
+                                <option value="17.4938,78.3995,Kukatpally / KPHB / Miyapur, Hyderabad, Telangana">Hyderabad — Kukatpally / KPHB / Miyapur</option>
+                                <option value="17.3916,78.4385,Mehdipatnam / Tolichowki, Hyderabad, Telangana">Hyderabad — Mehdipatnam / Tolichowki</option>
+                                <option value="17.4022,78.5602,Uppal / Habsiguda, Hyderabad, Telangana">Hyderabad — Uppal / Habsiguda</option>
+                                
+                                <!-- Medchal-Malkajgiri -->
+                                <option value="17.4526,78.5323,Malkajgiri / Alwal, Medchal-Malkajgiri, Telangana">Medchal-Malkajgiri — Malkajgiri / Alwal</option>
+                                <option value="17.5450,78.4878,Kompally / Medchal Area Hospital, Medchal-Malkajgiri, Telangana">Medchal-Malkajgiri — Kompally / Medchal</option>
+                                
+                                <!-- Rangareddy -->
+                                <option value="17.2403,78.4294,Shamshabad / RGI Airport, Rangareddy, Telangana">Rangareddy — Shamshabad / Airport</option>
+                                <option value="17.3204,78.4116,Rajendranagar / Attapur, Rangareddy, Telangana">Rangareddy — Rajendranagar / Attapur</option>
+                                <option value="17.1951,78.6489,Ibrahimpatnam Area Hospital, Rangareddy, Telangana">Rangareddy — Ibrahimpatnam Area Hospital</option>
+                                
+                                <!-- Sangareddy -->
+                                <option value="17.6190,78.0817,District Hospital, Sangareddy, Telangana">Sangareddy — District Hospital</option>
+                                <option value="17.5283,78.2618,Patancheru / BHEL, Sangareddy, Telangana">Sangareddy — Patancheru / BHEL Hub</option>
+                                
+                                <!-- Siddipet -->
+                                <option value="18.1018,78.8520,Integrated Collectorate / Govt Hospital, Siddipet, Telangana">Siddipet — Govt Medical College &amp; Hospital</option>
+                                <option value="17.8488,78.6834,Gajwel Area Hospital, Siddipet, Telangana">Siddipet — Gajwel Area Hospital</option>
+                                
+                                <!-- Medak -->
+                                <option value="18.0461,78.2625,District Hospital, Medak, Telangana">Medak — District Hospital / Ramayampet</option>
+                                
+                                <!-- Nizamabad -->
+                                <option value="18.6725,78.0941,Govt General Hospital (GGH), Nizamabad, Telangana">Nizamabad — City Center / GGH</option>
+                                <option value="18.7900,78.2800,Armoor / Bodhan Area Hospital, Nizamabad, Telangana">Nizamabad — Armoor / Bodhan Area Hospital</option>
+                                
+                                <!-- Kamareddy -->
+                                <option value="18.3242,78.3408,Station Road / Area Hospital, Kamareddy, Telangana">Kamareddy — Area Hospital / Station Road</option>
+                                
+                                <!-- Karimnagar -->
+                                <option value="18.4386,79.1288,Collectorate Road / Civil Hospital, Karimnagar, Telangana">Karimnagar — Civil Hospital / Collectorate</option>
+                                
+                                <!-- Rajanna Sircilla -->
+                                <option value="18.3846,78.8055,District Hospital, Rajanna Sircilla, Telangana">Rajanna Sircilla — District Hospital</option>
+                                
+                                <!-- Jagtial -->
+                                <option value="18.7967,78.9167,Bus Stand Road / Area Hospital, Jagtial, Telangana">Jagtial — Town Center / Area Hospital</option>
+                                <option value="18.8200,78.7100,Korutla / Metpally Area Hospital, Jagtial, Telangana">Jagtial — Korutla / Metpally</option>
+                                
+                                <!-- Peddapalli -->
+                                <option value="18.7638,79.4750,Godavarikhani Main Road, Ramagundam, Telangana">Peddapalli — Ramagundam / Godavarikhani</option>
+                                <option value="18.6162,79.3789,District Hospital Road, Peddapalli, Telangana">Peddapalli — Town Center</option>
+                                
+                                <!-- Warangal -->
+                                <option value="17.9689,79.5941,Fort Road / City Center, Warangal, Telangana">Warangal — City Center / Fort Road</option>
+                                
+                                <!-- Hanamkonda -->
+                                <option value="17.9784,79.5910,MGM Hospital Road, Hanamkonda / Kazipet, Telangana">Hanamkonda — MGM Hospital / Kazipet</option>
+                                
+                                <!-- Jangaon -->
+                                <option value="17.7230,79.1770,District Hospital Road, Jangaon, Telangana">Jangaon — District Hospital</option>
+                                
+                                <!-- Mahabubabad -->
+                                <option value="17.5986,80.0039,Area Hospital, Mahabubabad, Telangana">Mahabubabad — Area Hospital</option>
+                                
+                                <!-- Jayashankar Bhupalpally -->
+                                <option value="18.4300,79.8600,Area Hospital Road, Jayashankar Bhupalpally, Telangana">Jayashankar Bhupalpally — Area Hospital</option>
+                                
+                                <!-- Mulugu -->
+                                <option value="18.1900,79.9400,District Hospital, Mulugu, Telangana">Mulugu — District Hospital</option>
+                                
+                                <!-- Khammam -->
+                                <option value="17.2473,80.1514,Wyra Road / GGH, Khammam, Telangana">Khammam — City Center / GGH</option>
+                                <option value="17.0600,80.3900,Madhira / Wyra Town, Khammam, Telangana">Khammam — Madhira / Wyra</option>
+                                
+                                <!-- Bhadradri Kothagudem -->
+                                <option value="17.5500,80.6200,Area Hospital, Kothagudem, Bhadradri Kothagudem, Telangana">Bhadradri Kothagudem — Kothagudem Area Hospital</option>
+                                <option value="17.6700,80.8900,Temple Road Area Hospital, Bhadrachalam, Bhadradri Kothagudem, Telangana">Bhadradri Kothagudem — Bhadrachalam Area Hospital</option>
+                                
+                                <!-- Nalgonda -->
+                                <option value="17.0575,79.2684,Collectorate Complex / GGH, Nalgonda, Telangana">Nalgonda — Govt General Hospital</option>
+                                <option value="16.8744,79.5644,Sagar Road, Miryalaguda, Nalgonda, Telangana">Nalgonda — Miryalaguda Sagar Road</option>
+                                
+                                <!-- Suryapet -->
+                                <option value="17.1439,79.6239,High School Road / GGH, Suryapet, Telangana">Suryapet — Govt General Hospital</option>
+                                <option value="16.9950,79.9670,Kodad Town Center, Suryapet, Telangana">Suryapet — Kodad Town Center</option>
+                                
+                                <!-- Yadadri Bhuvanagiri -->
+                                <option value="17.5100,78.8900,Bhongir Area Hospital, Yadadri Bhuvanagiri, Telangana">Yadadri Bhuvanagiri — Bhongir Area Hospital</option>
+                                <option value="17.5850,78.9450,Yadagirigutta Temple City, Yadadri Bhuvanagiri, Telangana">Yadadri Bhuvanagiri — Yadagirigutta</option>
+                                
+                                <!-- Mahbubnagar -->
+                                <option value="16.7488,77.9865,Clock Tower / District Hospital, Mahbubnagar, Telangana">Mahbubnagar — District Hospital</option>
+                                <option value="16.7644,78.1400,Jadcherla Area Hospital, Mahbubnagar, Telangana">Mahbubnagar — Jadcherla Area Hospital</option>
+                                
+                                <!-- Nagarkurnool -->
+                                <option value="16.4850,78.3320,District Hospital, Nagarkurnool, Telangana">Nagarkurnool — District Hospital</option>
+                                
+                                <!-- Wanaparthy -->
+                                <option value="16.3620,78.0630,Govt Medical College Hospital, Wanaparthy, Telangana">Wanaparthy — Govt Medical College</option>
+                                
+                                <!-- Jogulamba Gadwal -->
+                                <option value="16.2300,77.8000,Area Hospital, Jogulamba Gadwal, Telangana">Jogulamba Gadwal — Gadwal Area Hospital</option>
+                                
+                                <!-- Narayanpet -->
+                                <option value="16.7380,77.4980,District Hospital, Narayanpet, Telangana">Narayanpet — District Hospital</option>
+                                
+                                <!-- Adilabad -->
+                                <option value="19.6641,78.5320,Collectorate Road / RIMS Hospital, Adilabad, Telangana">Adilabad — RIMS District Hospital</option>
+                                
+                                <!-- Nirmal -->
+                                <option value="19.0964,78.3430,Area Hospital Road, Nirmal, Telangana">Nirmal — Area Hospital / Bhainsa</option>
+                                
+                                <!-- Mancherial -->
+                                <option value="18.8679,79.4639,Bellampalli Chowrasta, Mancherial, Telangana">Mancherial — District Hospital / Bellampalli</option>
+                                
+                                <!-- Kumuram Bheem Asifabad -->
+                                <option value="19.3600,79.2800,District Hospital Road, Kumuram Bheem Asifabad, Telangana">Kumuram Bheem Asifabad — District Hospital</option>
+                                
+                                <!-- Vikarabad -->
+                                <option value="17.3364,77.9048,Area Hospital / Tandur, Vikarabad, Telangana">Vikarabad — Area Hospital / Tandur</option>
+                            </optgroup>
+
+                            <optgroup label="🌊 Andhra Pradesh State (AP) — All 26 Districts &amp; Major Hubs">
+                                <!-- Visakhapatnam -->
+                                <option value="17.7058,83.3045,King George Hospital (KGH), Maharanipeta, Visakhapatnam, Andhra Pradesh">Visakhapatnam — KGH Hospital / Jagadamba</option>
+                                <option value="17.7423,83.3371,MVP Colony / Apollo Health City, Visakhapatnam, Andhra Pradesh">Visakhapatnam — MVP Colony / Health City</option>
+                                <option value="17.6905,83.2089,Gajuwaka Industrial Hub, Visakhapatnam, Andhra Pradesh">Visakhapatnam — Gajuwaka / Steel Plant</option>
+                                <option value="17.8200,83.3500,Madhurawada IT SEZ, Visakhapatnam, Andhra Pradesh">Visakhapatnam — Madhurawada / IT SEZ</option>
+                                
+                                <!-- Anakapalli -->
+                                <option value="17.6913,83.0039,NTR Govt Hospital, Anakapalli, Andhra Pradesh">Anakapalli — NTR Govt Hospital</option>
+                                
+                                <!-- Alluri Sitharama Raju -->
+                                <option value="18.0833,82.6667,Paderu District Hospital, Alluri Sitharama Raju, Andhra Pradesh">Alluri Sitharama Raju — Paderu District Hospital</option>
+                                <option value="17.4500,81.7800,Rampachodavaram Area Hospital, Alluri Sitharama Raju, Andhra Pradesh">Alluri Sitharama Raju — Rampachodavaram</option>
+                                
+                                <!-- Vizianagaram -->
+                                <option value="18.1067,83.3956,Cantonment / Maharajah Hospital, Vizianagaram, Andhra Pradesh">Vizianagaram — Maharajah Hospital</option>
+                                <option value="18.5700,83.3600,Bobbili Area Hospital, Vizianagaram, Andhra Pradesh">Vizianagaram — Bobbili Area Hospital</option>
+                                
+                                <!-- Parvathipuram Manyam -->
+                                <option value="18.7800,83.4300,District Hospital, Parvathipuram Manyam, Andhra Pradesh">Parvathipuram Manyam — District Hospital</option>
+                                
+                                <!-- Srikakulam -->
+                                <option value="18.2969,83.8967,Palakonda Road / RIMS Hospital, Srikakulam, Andhra Pradesh">Srikakulam — RIMS Hospital</option>
+                                <option value="18.7700,84.4100,Palasa / Tekkali Area Hospital, Srikakulam, Andhra Pradesh">Srikakulam — Palasa / Tekkali</option>
+                                
+                                <!-- Kakinada -->
+                                <option value="16.9891,82.2475,Bhanugudi Junction / RMC Hospital, Kakinada, Andhra Pradesh">Kakinada — RMC Govt General Hospital</option>
+                                <option value="17.0500,82.1700,Samalkot / Pithapuram Area, Kakinada, Andhra Pradesh">Kakinada — Samalkot / Pithapuram</option>
+                                
+                                <!-- East Godavari -->
+                                <option value="17.0005,81.8040,Kotipalli Bus Stand / Danavaipeta, Rajahmundry, East Godavari, Andhra Pradesh">East Godavari — Rajahmundry District Hospital</option>
+                                <option value="17.0167,81.7333,Kovvur Area Hospital, East Godavari, Andhra Pradesh">East Godavari — Kovvur Area Hospital</option>
+                                
+                                <!-- Dr. B.R. Ambedkar Konaseema -->
+                                <option value="16.5787,82.0061,Amalapuram Area Hospital, Dr. B.R. Ambedkar Konaseema, Andhra Pradesh">Konaseema — Amalapuram Area Hospital</option>
+                                <option value="16.4800,81.8300,Razole Area Hospital, Dr. B.R. Ambedkar Konaseema, Andhra Pradesh">Konaseema — Razole Area Hospital</option>
+                                
+                                <!-- West Godavari -->
+                                <option value="16.5449,81.5212,Somaramam Road / Area Hospital, Bhimavaram, West Godavari, Andhra Pradesh">West Godavari — Bhimavaram Area Hospital</option>
+                                <option value="16.8130,81.5260,Tadepalligudem Area Hospital, West Godavari, Andhra Pradesh">West Godavari — Tadepalligudem</option>
+                                <option value="16.7550,81.6800,Tanuku / Palakollu Area Hospital, West Godavari, Andhra Pradesh">West Godavari — Tanuku / Palakollu</option>
+                                
+                                <!-- Eluru -->
+                                <option value="16.7107,81.0952,Powerpet / District Hospital, Eluru, Andhra Pradesh">Eluru — Govt General Hospital</option>
+                                <option value="17.1200,81.2900,Jangareddygudem Area Hospital, Eluru, Andhra Pradesh">Eluru — Jangareddygudem Area Hospital</option>
+                                
+                                <!-- Krishna -->
+                                <option value="16.1876,81.1389,Chilakalapudi / District Hospital, Machilipatnam, Krishna, Andhra Pradesh">Krishna — Machilipatnam District Hospital</option>
+                                <option value="16.4410,80.9926,Gudivada Area Hospital, Krishna, Andhra Pradesh">Krishna — Gudivada Area Hospital</option>
+                                
+                                <!-- NTR District -->
+                                <option value="16.5062,80.6480,Benz Circle / MG Road, Vijayawada, NTR District, Andhra Pradesh">NTR District — Vijayawada Benz Circle / MG Road</option>
+                                <option value="16.5186,80.6650,Gunadala / New GGH, Vijayawada, NTR District, Andhra Pradesh">NTR District — Vijayawada New GGH / Gunadala</option>
+                                <option value="16.5180,80.6200,Old City / Railway Station, Vijayawada, NTR District, Andhra Pradesh">NTR District — Vijayawada Railway Station Hub</option>
+                                
+                                <!-- Guntur -->
+                                <option value="16.3007,80.4428,Brodipet / Guntur General Hospital, Guntur, Andhra Pradesh">Guntur — Guntur General Hospital / Brodipet</option>
+                                <option value="16.4380,80.5630,AIIMS Mangalagiri / Velagapudi, Amaravati, Guntur, Andhra Pradesh">Guntur / Amaravati — AIIMS Mangalagiri</option>
+                                <option value="16.2437,80.6400,Market Road / Govt Hospital, Tenali, Guntur, Andhra Pradesh">Guntur — Tenali Area Hospital</option>
+                                
+                                <!-- Bapatla -->
+                                <option value="15.9042,80.4678,Area Hospital Road, Bapatla, Andhra Pradesh">Bapatla — Area Hospital</option>
+                                <option value="15.8200,80.3500,Chirala Area Hospital, Bapatla, Andhra Pradesh">Bapatla — Chirala Area Hospital</option>
+                                
+                                <!-- Palnadu -->
+                                <option value="16.2360,80.0540,Area Hospital Road, Narasaraopet, Palnadu, Andhra Pradesh">Palnadu — Narasaraopet Area Hospital</option>
+                                <option value="16.3900,80.1800,Sattenapalle / Piduguralla, Palnadu, Andhra Pradesh">Palnadu — Sattenapalle / Piduguralla</option>
+                                
+                                <!-- Prakasam -->
+                                <option value="15.5057,80.0499,Kurnool Road / RIMS Hospital, Ongole, Prakasam, Andhra Pradesh">Prakasam — Ongole RIMS Govt Hospital</option>
+                                <option value="15.7350,79.2700,Markapur Area Hospital, Prakasam, Andhra Pradesh">Prakasam — Markapur Area Hospital</option>
+                                
+                                <!-- SPS Nellore -->
+                                <option value="14.4426,79.9865,Pogathota / ACSR Govt Hospital, Nellore, SPS Nellore, Andhra Pradesh">SPS Nellore — ACSR Govt Medical College</option>
+                                <option value="14.9130,79.9920,Kavali / Gudur Area Hospital, SPS Nellore, Andhra Pradesh">SPS Nellore — Kavali / Gudur Area Hospital</option>
+                                
+                                <!-- Tirupati -->
+                                <option value="13.6375,79.4068,SVIMS Hospital / Alipiri, Tirupati, Andhra Pradesh">Tirupati — SVIMS Super Specialty Hospital</option>
+                                <option value="13.6335,79.4400,Renigunta Road / Ruia Govt Hospital, Tirupati, Andhra Pradesh">Tirupati — Ruia Hospital / Renigunta Road</option>
+                                <option value="13.7500,79.7000,Srikalahasti Area Hospital, Tirupati, Andhra Pradesh">Tirupati — Srikalahasti Area Hospital</option>
+                                
+                                <!-- Chittoor -->
+                                <option value="13.2172,79.1003,Gandhi Road / Govt Hospital, Chittoor, Andhra Pradesh">Chittoor — Govt General Hospital</option>
+                                <option value="13.2000,78.7500,Palamaner / Kuppam Area Hospital, Chittoor, Andhra Pradesh">Chittoor — Palamaner / Kuppam</option>
+                                
+                                <!-- Annamayya -->
+                                <option value="14.0570,78.7520,District Hospital, Rayachoti, Annamayya, Andhra Pradesh">Annamayya — Rayachoti District Hospital</option>
+                                <option value="13.5500,78.5000,Madanapalle Area Hospital, Annamayya, Andhra Pradesh">Annamayya — Madanapalle Area Hospital</option>
+                                
+                                <!-- YSR Kadapa -->
+                                <option value="14.4673,78.8242,Seven Roads / RIMS Hospital, Kadapa, YSR Kadapa, Andhra Pradesh">YSR Kadapa — RIMS Hospital / Seven Roads</option>
+                                <option value="14.7500,78.5500,Gandhi Road / Area Hospital, Proddatur, YSR Kadapa, Andhra Pradesh">YSR Kadapa — Proddatur Area Hospital</option>
+                                
+                                <!-- Sri Sathya Sai -->
+                                <option value="14.1650,77.8100,Super Specialty Hospital, Puttaparthi, Sri Sathya Sai, Andhra Pradesh">Sri Sathya Sai — Puttaparthi Hospital</option>
+                                <option value="13.8286,77.4916,Penukonda Road / District Hospital, Hindupur, Sri Sathya Sai, Andhra Pradesh">Sri Sathya Sai — Hindupur District Hospital</option>
+                                
+                                <!-- Ananthapuramu -->
+                                <option value="14.6819,77.6006,Clock Tower / Govt General Hospital, Anantapur, Ananthapuramu, Andhra Pradesh">Ananthapuramu — GGH / Clock Tower</option>
+                                <option value="15.1700,77.3700,Guntakal Railway Hospital, Ananthapuramu, Andhra Pradesh">Ananthapuramu — Guntakal Hub</option>
+                                
+                                <!-- Kurnool -->
+                                <option value="15.8281,78.0373,Medical College Road / C-Camp, Kurnool, Andhra Pradesh">Kurnool — Kurnool Medical College / GGH</option>
+                                <option value="15.6300,77.2700,Adoni Area Hospital, Kurnool, Andhra Pradesh">Kurnool — Adoni Area Hospital</option>
+                                
+                                <!-- Nandyal -->
+                                <option value="15.4883,78.4842,District Hospital Road, Nandyal, Andhra Pradesh">Nandyal — District Hospital</option>
+                                <option value="15.1300,78.5100,Allagadda / Dhone Area Hospital, Nandyal, Andhra Pradesh">Nandyal — Allagadda / Dhone Area Hospital</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <!-- Quick Regional City Tap Chips -->
+                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Quick Select:</span>
+                        <button type="button" onclick="selectQuickCity('17.4239,78.4519,Banjara Hills, Hyderabad, Telangana')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Hyderabad</button>
+                        <button type="button" onclick="selectQuickCity('16.5062,80.6480,Benz Circle, Vijayawada, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Vijayawada</button>
+                        <button type="button" onclick="selectQuickCity('17.7058,83.3045,King George Hospital, Visakhapatnam, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Visakhapatnam</button>
+                        <button type="button" onclick="selectQuickCity('13.6375,79.4068,SVIMS Hospital, Tirupati, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Tirupati</button>
+                        <button type="button" onclick="selectQuickCity('17.9784,79.5910,MGM Hospital Road, Warangal, Telangana')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Warangal</button>
+                        <button type="button" onclick="selectQuickCity('16.3007,80.4428,Brodipet, Guntur, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Guntur</button>
+                        <button type="button" onclick="selectQuickCity('15.8281,78.0373,Medical College Road, Kurnool, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Kurnool</button>
+                        <button type="button" onclick="selectQuickCity('14.4426,79.9865,Pogathota, Nellore, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Nellore</button>
+                        <button type="button" onclick="selectQuickCity('17.0005,81.8040,Kotipalli Bus Stand, Rajahmundry, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Rajahmundry</button>
+                        <button type="button" onclick="selectQuickCity('16.9891,82.2475,Bhanugudi Junction, Kakinada, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Kakinada</button>
+                        <button type="button" onclick="selectQuickCity('18.6725,78.0941,Govt Hospital, Nizamabad, Telangana')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Nizamabad</button>
+                        <button type="button" onclick="selectQuickCity('18.4386,79.1288,Collectorate Road, Karimnagar, Telangana')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Karimnagar</button>
+                        <button type="button" onclick="selectQuickCity('17.2473,80.1514,Wyra Road, Khammam, Telangana')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Khammam</button>
+                        <button type="button" onclick="selectQuickCity('14.4673,78.8242,Seven Roads, Kadapa, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Kadapa</button>
+                        <button type="button" onclick="selectQuickCity('14.6819,77.6006,Clock Tower, Anantapur, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Anantapur</button>
+                        <button type="button" onclick="selectQuickCity('16.4380,80.5630,AIIMS Mangalagiri, Amaravati, Andhra Pradesh')" class="city-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-sky-50 border border-slate-300 hover:border-sky-400 text-slate-700 transition-colors">Amaravati</button>
+                    </div>
+                </div>
+
                 <div>
-                    <input type="text" id="pickup_address" name="pickup_address" required placeholder="Enter street address, building, or landmark"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 outline-none"/>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Specific Pickup Address / Street / Landmark <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="pickup_address" name="pickup_address" required value="Banjara Hills, Hyderabad, Telangana" placeholder="Enter street address, building, or landmark"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 text-sm text-slate-900 outline-none font-medium"/>
                 </div>
 
                 <!-- Leaflet Location Picker Map -->
-                <div class="h-64 w-full rounded-2xl overflow-hidden border border-slate-300 relative shadow-inner">
+                <div class="h-72 w-full rounded-2xl overflow-hidden border border-slate-300 relative shadow-inner">
                     <div id="picker-map" class="w-full h-full"></div>
                 </div>
-                <span class="text-[11px] text-slate-500 block">
-                    &bull; Drag the marker on the map to fine-tune your exact pickup location.
-                </span>
+                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>&bull; Drag the marker on the map to pinpoint your exact doorstep.</span>
+                    <span id="coords-preview" class="font-mono text-slate-400">17.4239° N, 78.4519° E</span>
+                </div>
             </div>
 
             <!-- Submit Button -->
@@ -143,10 +421,10 @@
 {% block extra_scripts %}
 <script>
 let marker, map;
-document.addEventListener("DOMContentLoaded", function () {
-    const defaultLat = 28.6328;
-    const defaultLng = 77.2197;
+const defaultLat = 17.4239;
+const defaultLng = 78.4519;
 
+document.addEventListener("DOMContentLoaded", function () {
     map = L.map('picker-map').setView([defaultLat, defaultLng], 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap'
@@ -154,9 +432,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const redIcon = L.divIcon({
         className: 'custom-picker-pin',
-        html: '<div style="background-color: #dc2626; width: 32px; height: 32px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(220,38,38,0.5); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size: 18px;">pin_drop</span></div>',
-        iconSize: [32, 32],
-        iconAnchor: [16, 16]
+        html: '<div style="background-color: #dc2626; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 12px rgba(220,38,38,0.6); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size: 20px;">pin_drop</span></div>',
+        iconSize: [34, 34],
+        iconAnchor: [17, 17]
     });
 
     marker = L.marker([defaultLat, defaultLng], { draggable: true, icon: redIcon }).addTo(map);
@@ -164,6 +442,8 @@ document.addEventListener("DOMContentLoaded", function () {
     function updateInputs(lat, lng) {
         document.getElementById('pickup_latitude').value = lat.toFixed(6);
         document.getElementById('pickup_longitude').value = lng.toFixed(6);
+        const preview = document.getElementById('coords-preview');
+        if (preview) preview.textContent = `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E`;
     }
 
     marker.on('dragend', function (e) {
@@ -177,16 +457,78 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 
+function onCitySelected(value) {
+    if (!value) return;
+    const parts = value.split(',');
+    if (parts.length >= 3) {
+        const lat = parseFloat(parts[0]);
+        const lng = parseFloat(parts[1]);
+        const address = parts.slice(2).join(',').trim();
+
+        if (map && marker) {
+            map.flyTo([lat, lng], 14, { duration: 1.0 });
+            marker.setLatLng([lat, lng]);
+            document.getElementById('pickup_latitude').value = lat.toFixed(6);
+            document.getElementById('pickup_longitude').value = lng.toFixed(6);
+            document.getElementById('pickup_address').value = address;
+            const preview = document.getElementById('coords-preview');
+            if (preview) preview.textContent = `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E`;
+        }
+    }
+}
+
+function selectQuickCity(value) {
+    const sel = document.getElementById('city-selector');
+    if (sel) {
+        for (let i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value.startsWith(value.split(',')[0])) {
+                sel.selectedIndex = i;
+                break;
+            }
+        }
+    }
+    onCitySelected(value);
+}
+
+function filterAreas(query) {
+    const sel = document.getElementById('city-selector');
+    if (!sel) return;
+    const q = (query || '').toLowerCase().trim();
+    const groups = sel.querySelectorAll('optgroup');
+    groups.forEach(group => {
+        let hasVisible = false;
+        const options = group.querySelectorAll('option');
+        options.forEach(opt => {
+            const txt = (opt.textContent || opt.text || '').toLowerCase();
+            const val = (opt.value || '').toLowerCase();
+            if (!q || txt.includes(q) || val.includes(q)) {
+                opt.style.display = '';
+                hasVisible = true;
+            } else {
+                opt.style.display = 'none';
+            }
+        });
+        group.style.display = hasVisible ? '' : 'none';
+    });
+}
+
 function locatePickup() {
     if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(pos => {
             const lat = pos.coords.latitude;
             const lng = pos.coords.longitude;
-            map.setView([lat, lng], 16);
+            map.flyTo([lat, lng], 16, { duration: 1.0 });
             marker.setLatLng([lat, lng]);
             document.getElementById('pickup_latitude').value = lat.toFixed(6);
             document.getElementById('pickup_longitude').value = lng.toFixed(6);
+            document.getElementById('pickup_address').value = `GPS Detected Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+            const preview = document.getElementById('coords-preview');
+            if (preview) preview.textContent = `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E`;
+        }, err => {
+            alert("Could not retrieve GPS location. Please choose a city from the list.");
         });
+    } else {
+        alert("Geolocation is not supported by your browser.");
     }
 }
 </script>

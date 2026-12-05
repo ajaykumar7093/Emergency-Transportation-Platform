@@ -17,6 +17,7 @@ router = APIRouter()
 
 
 @router.get("/admin/analytics", response_class=HTMLResponse)
+@router.get("/admin/reports", response_class=HTMLResponse)
 def admin_analytics_view(
     request: Request,
     current_user: User = Depends(require_web_user),
@@ -37,6 +38,7 @@ def admin_analytics_view(
 
 
 @router.get("/admin/fleet", response_class=HTMLResponse)
+@router.get("/admin/vehicles", response_class=HTMLResponse)
 def admin_fleet_view(
     request: Request,
     current_user: User = Depends(require_web_user),
@@ -56,7 +58,13 @@ def admin_fleet_view(
     )
 
 
+@router.get("/admin/drivers")
+def admin_drivers_redirect():
+    return RedirectResponse("/dispatch", status_code=status.HTTP_302_FOUND)
+
+
 @router.get("/admin/audit-logs", response_class=HTMLResponse)
+@router.get("/admin/audit", response_class=HTMLResponse)
 def admin_audit_logs_view(
     request: Request,
     current_user: User = Depends(require_web_user),
@@ -77,6 +85,7 @@ def admin_audit_logs_view(
 
 
 @router.get("/admin/integrations", response_class=HTMLResponse)
+@router.get("/admin/settings", response_class=HTMLResponse)
 def admin_integrations_view(
     request: Request,
     current_user: User = Depends(require_web_user),

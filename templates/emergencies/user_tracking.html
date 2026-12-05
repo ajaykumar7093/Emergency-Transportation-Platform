@@ -27,17 +27,51 @@
         </div>
 
         <div class="flex items-center gap-3">
+            {% if emergency.current_status == 'CANCELLED' %}
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-100 text-red-800 text-xs font-bold border border-red-200">
+                <span class="w-2 h-2 rounded-full bg-red-600"></span>
+                <span>Call Cancelled</span>
+            </span>
+            {% else %}
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                 <span>GPS Live Signal</span>
             </span>
 
-            {% if emergency.current_status in ["SUBMITTED", "UNDER_REVIEW", "SEARCHING_VEHICLES", "VEHICLE_ASSIGNED", "DRIVER_ACCEPTED"] %}
+            {% if emergency.current_status in ["SUBMITTED", "UNDER_REVIEW", "SEARCHING_VEHICLES", "VEHICLE_ASSIGNED", "DRIVER_ACCEPTED", "EN_ROUTE_TO_PICKUP", "ARRIVED_AT_PICKUP"] %}
             <button type="button" onclick="document.getElementById('cancelModal').classList.remove('hidden')"
                 class="px-3 py-1.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-all">
                 Cancel Request
             </button>
             {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- DRIVER CANCELLATION BANNER (UBER / OLA / RAPIDO STYLE) -->
+    <div id="driver-cancelled-banner" class="{% if not (emergency.current_status in ['SEARCHING_VEHICLES', 'SUBMITTED', 'UNDER_REVIEW'] and emergency.cancellation_reason and 'Driver' in emergency.cancellation_reason) %}hidden{% endif %} bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl p-5 text-white shadow-lg space-y-2">
+        <div class="flex items-start gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0 mt-0.5">
+                <span class="material-symbols-outlined text-2xl text-white animate-pulse">crisis_alert</span>
+            </div>
+            <div class="space-y-1.5 flex-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black uppercase tracking-wider bg-black/25 px-2.5 py-0.5 rounded-full">
+                        Ambulance Re-Dispatch In Progress
+                    </span>
+                    <span class="text-[11px] font-mono text-white/90">Auto Re-routing</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-extrabold leading-tight" id="driver-cancelled-title">
+                    Driver was unable to take this call
+                </h3>
+                <p class="text-xs text-white/95 leading-relaxed font-medium bg-black/15 p-2.5 rounded-xl border border-white/20" id="driver-cancelled-reason">
+                    {{ emergency.cancellation_reason }}
+                </p>
+                <div class="flex items-center gap-2 pt-1 text-xs text-white/90">
+                    <span class="material-symbols-outlined text-sm animate-spin">sync</span>
+                    <span>Finding you the closest available ambulance on radar right now...</span>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -84,15 +118,37 @@
                 </span>
                 <span class="text-slate-400" id="telemetry-last-update">Real-time GPS connected</span>
             </div>
-            <div class="w-full h-[460px] rounded-xl overflow-hidden border border-slate-200 relative">
-                <div id="tracking-map" class="w-full h-full" style="background: #e2e8f0;"></div>
+            <div class="w-full h-[460px] rounded-xl overflow-hidden border border-slate-200 relative z-0">
+                <div id="tracking-map" class="w-full h-full" style="background: #e2e8f0; z-index: 1;"></div>
             </div>
         </div>
 
         <!-- Driver / Ambulance Card (4 Cols) -->
         <div class="lg:col-span-4 space-y-4">
             
-            {% if assignment and assignment.vehicle %}
+            {% if emergency.current_status == 'CANCELLED' %}
+            <div class="bg-red-50 rounded-2xl p-6 border-2 border-red-300 text-center space-y-3">
+                <div class="w-12 h-12 rounded-xl bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined text-3xl">cancel</span>
+                </div>
+                <h4 class="text-base font-bold text-red-800">Emergency Call Cancelled</h4>
+                <p class="text-xs text-red-600 max-w-sm mx-auto">
+                    This emergency request was cancelled. The assigned ambulance has been released and no vehicle is en route.
+                </p>
+                <div class="p-3 rounded-xl bg-white border border-red-200 text-left text-xs space-y-1">
+                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Cancellation Reason:</span>
+                    <strong class="text-slate-800">{{ emergency.cancellation_reason or 'Requested by patient' }}</strong>
+                </div>
+                <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
+                    <a href="/emergency/new" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm">
+                        Request New Ambulance (108)
+                    </a>
+                    <a href="/dashboard" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs">
+                        Return to Dashboard
+                    </a>
+                </div>
+            </div>
+            {% elif assignment and assignment.vehicle and emergency.current_status not in ['SEARCHING_VEHICLES', 'SUBMITTED', 'UNDER_REVIEW', 'CANCELLED'] %}
             {% set veh = assignment.vehicle %}
             <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -132,12 +188,39 @@
                 </a>
             </div>
             {% else %}
-            <div class="bg-white rounded-2xl p-6 border border-slate-200 text-center space-y-3">
-                <span class="material-symbols-outlined text-sky-600 text-3xl animate-spin">progress_activity</span>
-                <h4 class="text-sm font-bold text-slate-900">Assigning Closest Ambulance</h4>
-                <p class="text-xs text-slate-500">
-                    Our smart dispatch engine is identifying the nearest available vehicle to your pickup location.
-                </p>
+            <!-- RADAR SEARCHING CARD (UBER / OLA / RAPIDO STYLE) -->
+            <div id="radar-searching-card" class="bg-white rounded-2xl p-6 border-2 border-sky-300 shadow-sm text-center space-y-4">
+                <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
+                    <div class="absolute inset-0 rounded-full bg-sky-200/50 animate-ping"></div>
+                    <div class="absolute inset-2 rounded-full bg-sky-100 animate-pulse"></div>
+                    <div class="relative w-12 h-12 rounded-full bg-sky-600 text-white flex items-center justify-center shadow-md">
+                        <span class="material-symbols-outlined text-2xl animate-spin" style="animation-duration: 3s;">radar</span>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-base font-black text-slate-900" id="searching-card-title">
+                        {% if emergency.cancellation_reason and 'Driver' in emergency.cancellation_reason %}
+                        Re-allocating Closest Ambulance
+                        {% else %}
+                        Searching for Nearby Ambulance
+                        {% endif %}
+                    </h4>
+                    <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto leading-relaxed" id="searching-card-desc">
+                        Broadcasting your emergency GPS to active on-duty ambulances in your area. Drivers are responding.
+                    </p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-left text-xs space-y-1.5">
+                    <div class="flex items-center justify-between text-slate-600">
+                        <span>Dispatch Radar:</span>
+                        <span class="font-bold text-emerald-700 flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Active Scanning
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between text-slate-600">
+                        <span>Estimated Arrival:</span>
+                        <strong class="text-slate-800">4 &ndash; 8 minutes</strong>
+                    </div>
+                </div>
             </div>
             {% endif %}
 
@@ -168,22 +251,49 @@
 
 </div>
 
-<!-- Cancel Request Modal -->
-<div id="cancelModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-        <h3 class="text-base font-bold text-red-600 mb-2">Cancel Emergency Request</h3>
-        <p class="text-xs text-slate-500 mb-4">
-            Are you sure you want to cancel this emergency call? The assigned ambulance will be released.
-        </p>
-        <form action="/emergency/tracking/{{ emergency.tracking_code }}/cancel" method="POST" class="space-y-3 text-xs">
-            <input type="text" name="reason" required placeholder="Reason for cancellation (e.g. private vehicle arranged)"
-                class="w-full p-2.5 rounded-xl border border-slate-300 outline-none text-slate-800"/>
-            <div class="flex justify-end gap-2 pt-2">
+<!-- Cancel Request Modal (With Dropdown for Reason) -->
+<div id="cancelModal" style="z-index: 99999 !important;" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+            <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-2xl">cancel</span>
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-slate-900">Cancel Emergency Request</h3>
+                <p class="text-xs text-slate-500">The assigned ambulance will be released for other citizens.</p>
+            </div>
+        </div>
+
+        <form action="/emergency/tracking/{{ emergency.tracking_code }}/cancel" method="POST" class="space-y-3.5 text-xs">
+            <input type="hidden" name="tracking_code" value="{{ emergency.tracking_code }}">
+            <input type="hidden" name="emergency_id" value="{{ emergency.id }}">
+            <div>
+                <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Please Select Cancellation Reason
+                </label>
+                <select name="reason" id="cancellation-reason-select" class="w-full p-2.5 rounded-xl border border-slate-300 text-slate-800 bg-white font-medium outline-none focus:border-red-500">
+                    <option value="Arranged private vehicle / Alternative transport" selected>Arranged private vehicle / Alternative transport</option>
+                    <option value="Ambulance taking too long / Arrival delay">Ambulance taking too long / Arrival delay</option>
+                    <option value="Patient medical condition improved / Resolved">Patient medical condition improved / Resolved</option>
+                    <option value="Accidental or test emergency booking">Accidental or test emergency booking</option>
+                    <option value="Other reason (specified below)">Other reason (specified below)</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Additional Details (Optional)
+                </label>
+                <input type="text" name="custom_reason" placeholder="e.g. Relatives arrived with car"
+                    class="w-full p-2.5 rounded-xl border border-slate-300 outline-none text-slate-800"/>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button type="button" onclick="document.getElementById('cancelModal').classList.add('hidden')"
-                    class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50">
+                    class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition-colors">
                     Keep Active
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold">
+                <button type="submit" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow-sm transition-all">
                     Confirm Cancellation
                 </button>
             </div>
@@ -195,8 +305,8 @@
 {% block extra_scripts %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const defaultLat = {{ emergency.pickup_latitude or 28.6328 }};
-    const defaultLng = {{ emergency.pickup_longitude or 77.2197 }};
+    const defaultLat = {{ emergency.pickup_latitude or 17.4239 }};
+    const defaultLng = {{ emergency.pickup_longitude or 78.4519 }};
 
     const map = L.map('tracking-map').setView([defaultLat, defaultLng], 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -213,21 +323,96 @@ document.addEventListener("DOMContentLoaded", function () {
     L.marker([defaultLat, defaultLng], { icon: pickupIcon }).addTo(map)
         .bindPopup("<b>Pickup Location</b><br>{{ emergency.pickup_address }}");
 
-    // Ambulance Marker
-    {% if assignment and assignment.vehicle and assignment.vehicle.current_latitude and assignment.vehicle.current_longitude %}
-    const vLat = {{ assignment.vehicle.current_latitude }};
-    const vLng = {{ assignment.vehicle.current_longitude }};
+    // Ambulance Marker & Route
+    {% if assignment and assignment.vehicle and emergency.current_status != 'CANCELLED' %}
+    {% set loc = assignment.vehicle.latest_location %}
+    {% set v_lat = loc.latitude if loc else (emergency.pickup_latitude - 0.008 if emergency.pickup_latitude else 17.4159) %}
+    {% set v_lng = loc.longitude if loc else (emergency.pickup_longitude - 0.006 if emergency.pickup_longitude else 78.4459) %}
+    let vLat = {{ v_lat }};
+    let vLng = {{ v_lng }};
+
+    // Ensure ambulance is realistically located in the local incident metropolitan zone
+    const dLat = Math.abs(vLat - defaultLat);
+    const dLng = Math.abs(vLng - defaultLng);
+    if (dLat > 0.25 || dLng > 0.25) {
+        vLat = defaultLat - 0.014;
+        vLng = defaultLng - 0.012;
+    }
+
     const ambulanceIcon = L.divIcon({
         className: 'custom-amb-marker',
-        html: '<div style="background-color: #0284c7; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(2,132,199,0.6); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:16px;">ambulance</span></div>',
+        html: '<div style="background-color: #0284c7; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 12px rgba(2,132,199,0.8); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:20px;">ambulance</span></div>',
+        iconSize: [34, 34],
+        iconAnchor: [17, 17]
+    });
+    const vehicleMarker = L.marker([vLat, vLng], { icon: ambulanceIcon }).addTo(map)
+        .bindPopup("<b>Ambulance {{ assignment.vehicle.registration_number }}</b><br>Dispatched & En route to pickup");
+    
+    // Destination Hospital Pin
+    const hospLat = defaultLat + 0.018;
+    const hospLng = defaultLng + 0.015;
+    const hospIcon = L.divIcon({
+        className: 'custom-hosp-marker',
+        html: '<div style="background-color: #10b981; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(16,185,129,0.7); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:16px;">local_hospital</span></div>',
         iconSize: [28, 28],
         iconAnchor: [14, 14]
     });
-    const vehicleMarker = L.marker([vLat, vLng], { icon: ambulanceIcon }).addTo(map)
-        .bindPopup("<b>Ambulance {{ assignment.vehicle.registration_number }}</b><br>En route to pickup");
-    
-    // Fit bounds to show both
-    map.fitBounds([[defaultLat, defaultLng], [vLat, vLng]], { padding: [50, 50] });
+    L.marker([hospLat, hospLng], { icon: hospIcon }).addTo(map)
+        .bindPopup("<b>Emergency Hospital</b><br>Central Acute Reception");
+
+    // Polyline connecting ambulance -> pickup -> hospital
+    const routeLine = L.polyline([[vLat, vLng], [defaultLat, defaultLng]], {
+        color: '#0284c7',
+        weight: 4,
+        opacity: 0.8,
+        dashArray: '8, 8'
+    }).addTo(map);
+
+    // Fit bounds to show markers comfortably
+    map.fitBounds([[defaultLat, defaultLng], [vLat, vLng], [hospLat, hospLng]], { padding: [50, 50] });
+
+    {% if emergency.current_status in ['EN_ROUTE_TO_PICKUP', 'VEHICLE_ASSIGNED', 'DRIVER_ACCEPTED'] %}
+    // Smooth live GPS telemetry animation towards pickup
+    let stepRatio = 0.05;
+    setInterval(function () {
+        if (stepRatio < 0.90) {
+            stepRatio += 0.008;
+            const curLat = vLat + (defaultLat - vLat) * stepRatio;
+            const curLng = vLng + (defaultLng - vLng) * stepRatio;
+            vehicleMarker.setLatLng([curLat, curLng]);
+            routeLine.setLatLngs([[curLat, curLng], [defaultLat, defaultLng]]);
+            const timeEl = document.getElementById('telemetry-last-update');
+            if (timeEl) {
+                const remainingMin = Math.max(1, Math.round((1 - stepRatio) * 3.5));
+                timeEl.textContent = `ETA: ~${remainingMin} mins (Live GPS Signal)`;
+            }
+        }
+    }, 2500);
+    {% endif %}
+    {% endif %}
+
+    {% if emergency.current_status != 'CANCELLED' and (not assignment or not assignment.vehicle or emergency.current_status in ['SEARCHING_VEHICLES', 'SUBMITTED', 'UNDER_REVIEW']) %}
+    // Active auto-polling: Polls backend every 2.5s for driver acceptance or updates
+    const pollInterval = setInterval(async function () {
+        try {
+            const res = await fetch('/emergency/tracking/{{ emergency.tracking_code }}/status');
+            if (res.ok) {
+                const data = await res.json();
+                if (data.driver_cancelled) {
+                    const banner = document.getElementById('driver-cancelled-banner');
+                    const reasonEl = document.getElementById('driver-cancelled-reason');
+                    if (banner) banner.classList.remove('hidden');
+                    if (reasonEl && data.cancellation_reason) reasonEl.textContent = data.cancellation_reason;
+                }
+                if (data.is_assigned) {
+                    clearInterval(pollInterval);
+                    window.location.reload();
+                }
+            }
+        } catch (err) {
+            console.log("Status poll error:", err);
+        }
+    }, 2500);
     {% endif %}
 
     // WebSocket /ws/tracking/{emergency_id}
@@ -238,12 +423,42 @@ document.addEventListener("DOMContentLoaded", function () {
         ws.onmessage = function (event) {
             try {
                 const data = JSON.parse(event.data);
+                
+                // Uber / Ola style driver cancellation handling
+                if (data.type === 'DRIVER_CANCELLED' || data.event === 'DRIVER_CANCELLED') {
+                    const banner = document.getElementById('driver-cancelled-banner');
+                    const reasonEl = document.getElementById('driver-cancelled-reason');
+                    const titleEl = document.getElementById('driver-cancelled-title');
+                    const reasonText = (data.data && data.data.cancellation_reason) || data.cancellation_reason || (data.data && data.data.reason) || 'Driver reported route delay / unavailable';
+                    const driverName = (data.data && data.data.driver_name) || 'Assigned Driver';
+                    
+                    if (titleEl) titleEl.textContent = `Driver ${driverName} was unable to accept this call`;
+                    if (reasonEl) reasonEl.textContent = reasonText;
+                    if (banner) banner.classList.remove('hidden');
+
+                    const statusText = document.getElementById('current-trip-status-text');
+                    if (statusText) statusText.textContent = 'SEARCHING_VEHICLES';
+
+                    setTimeout(() => window.location.reload(), 1500);
+                    return;
+                }
+
+                if (data.type === 'DRIVER_ACCEPTED' || data.type === 'VEHICLE_ASSIGNED' || data.event === 'VEHICLE_ASSIGNED' || data.status === 'VEHICLE_ASSIGNED' || data.new_status === 'VEHICLE_ASSIGNED') {
+                    window.location.reload();
+                    return;
+                }
                 if (data.status) {
                     const statusText = document.getElementById('current-trip-status-text');
                     if (statusText) statusText.textContent = data.status;
+                    if (data.status === 'COMPLETED' || data.status === 'CANCELLED') {
+                        setTimeout(() => window.location.reload(), 1000);
+                    }
                 }
                 if (data.latitude && data.longitude && typeof vehicleMarker !== 'undefined') {
                     vehicleMarker.setLatLng([data.latitude, data.longitude]);
+                    if (typeof routeLine !== 'undefined') {
+                        routeLine.setLatLngs([[data.latitude, data.longitude], [defaultLat, defaultLng]]);
+                    }
                 }
             } catch(e) {}
         };

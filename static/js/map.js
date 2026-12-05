@@ -1,6 +1,6 @@
 // Leaflet Map Utilities
 const EmergencyMap = {
-    createMap: function (elementId, centerLat = 12.9716, centerLon = 77.5946, zoom = 13) {
+    createMap: function (elementId, centerLat = 17.4239, centerLon = 78.4519, zoom = 13) {
         const map = L.map(elementId).setView([centerLat, centerLon], zoom);
         
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {

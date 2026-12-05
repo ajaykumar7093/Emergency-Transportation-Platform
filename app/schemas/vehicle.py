@@ -53,7 +53,7 @@ class VehicleCreate(BaseModel):
     vin: Optional[str] = None
     make: str = Field(..., min_length=2, max_length=100)
     model: str = Field(..., min_length=1, max_length=100)
-    year: int = Field(..., ge=1990, le=2030)
+    year: Optional[int] = Field(2024, ge=1990, le=2030)
     vehicle_type_id: int
     passenger_capacity: int = Field(1, ge=1, le=20)
     capability_ids: List[int] = []

@@ -1,5 +1,5 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Body
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.permissions import get_current_user, require_any_role
@@ -75,8 +75,14 @@ def get_vehicle(vehicle_id: int, db: Session = Depends(get_db)):
 @router.patch("/{vehicle_id}/availability", response_model=VehicleResponse)
 def update_availability(
     vehicle_id: int,
-    availability_status: str,
+    availability_status: Optional[str] = Query(None),
+    status_update: Optional[dict] = Body(None),
     current_user: User = Depends(require_any_role(["admin", "dispatcher", "provider", "driver"])),
     db: Session = Depends(get_db)
 ):
-    return vehicle_service.update_vehicle_status(db, vehicle_id, availability_status=availability_status)
+    target_status = availability_status
+    if not target_status and status_update and isinstance(status_update, dict):
+        target_status = status_update.get("availability_status") or status_update.get("status")
+    if not target_status:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="availability_status is required")
+    return vehicle_service.update_vehicle_status(db, vehicle_id, availability_status=target_status)

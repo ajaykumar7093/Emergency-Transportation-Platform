@@ -97,8 +97,11 @@ async def update_emergency_status(
     current_user: User = Depends(require_any_role(["admin", "dispatcher", "driver"])),
     db: Session = Depends(get_db)
 ):
+    target_status = status_in.new_status or status_in.status
+    if not target_status:
+        raise HTTPException(status_code=400, detail="Status must be provided")
     emergency = emergency_service.update_status(
-        db, emergency_id, status_in.new_status, user=current_user, notes=status_in.notes
+        db, emergency_id, target_status, user=current_user, notes=status_in.notes
     )
 
     # Broadcast update
@@ -113,12 +116,20 @@ async def update_emergency_status(
 
 @router.post("/{emergency_id}/cancel", response_model=EmergencyRequestResponse)
 async def cancel_emergency(
-    emergency_id: int,
+    emergency_id: str,
     cancel_in: EmergencyCancel,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    emergency = emergency_service.cancel_request(db, emergency_id, current_user, cancel_in.reason)
+    emg = None
+    if str(emergency_id).isdigit():
+        emg = emergency_repository.get_by_id(db, int(emergency_id))
+    if not emg:
+        emg = emergency_repository.get_by_tracking_code(db, str(emergency_id).strip().upper())
+    if not emg:
+        raise HTTPException(status_code=404, detail="Emergency not found")
+
+    emergency = emergency_service.cancel_request(db, emg.id, current_user, cancel_in.reason)
     
     await ws_manager.broadcast_dispatch("EMERGENCY_CANCELLED", {
         "emergency_id": emergency.id,

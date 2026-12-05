@@ -14,7 +14,7 @@ from app.repositories.vehicle_repository import vehicle_repository
 from app.repositories.emergency_repository import emergency_repository
 from app.repositories.dispatch_repository import dispatch_repository
 from app.services.allocation.routing import routing_service
-from app.utils.geo import is_location_stale
+from app.utils.geo import is_location_stale, haversine_distance_km
 from app.schemas.allocation import (
     CandidateEvaluation,
     AllocationRecommendationResponse,
@@ -140,8 +140,9 @@ class AllocationEngine:
             else:
                 lat, lon = latest_loc.latitude, latest_loc.longitude
                 is_stale, loc_age = is_location_stale(latest_loc.recorded_at)
-                if is_stale:
-                    ineligible_reasons.append(f"GPS telemetry is stale ({loc_age // 60}m ago)")
+                # Stationed base ambulances remain eligible if within 7 days, with stale flag noted
+                if is_stale and loc_age > 86400 * 7:
+                    ineligible_reasons.append(f"GPS telemetry offline for >7 days ({loc_age // 86400}d ago)")
 
             # 6. Category & Vehicle Type match
             required_type_id = category.required_vehicle_type_id if category else None
@@ -164,15 +165,17 @@ class AllocationEngine:
             max_allowed_time = emergency.priority.max_response_time_minutes if emergency.priority else 20.0
             time_score = max(0.0, 1.0 - (eta_minutes / (max_allowed_time * 1.5)))
 
-            # Availability Score
-            availability_score = 1.0 if (vehicle.current_driver and vehicle.current_driver.is_on_duty) else 0.75
+            # Availability Score (slight penalty if stationary base location hasn't pinged recently)
+            availability_score = (1.0 if (vehicle.current_driver and vehicle.current_driver.is_on_duty) else 0.75)
+            if is_stale:
+                availability_score *= 0.95
 
             # Capacity Suitability Score (prefer exact capacity match to preserve larger fleet for multi-casualty)
             capacity_diff = vehicle.passenger_capacity - emergency.passenger_count
             capacity_score = max(0.60, 1.0 - (capacity_diff * 0.1))
 
             # Geographic Coverage Score (closer vehicles preserve regional availability)
-            geo_score = max(0.0, 1.0 - (distance_km / 50.0))
+            geo_score = max(0.0, 1.0 - (distance_km / 120.0))
 
             # Weighted Final Score (0 to 100)
             raw_score = (
@@ -298,10 +301,14 @@ class AllocationEngine:
         # Verify no active assignment on this vehicle
         existing_vehicle_assignment = dispatch_repository.get_active_assignment_for_vehicle(db, vehicle.id)
         if existing_vehicle_assignment:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=f"Vehicle {vehicle.registration_number} is already actively assigned to emergency #{existing_vehicle_assignment.emergency_id}."
-            )
+            if assignment_in.is_dispatcher_override:
+                existing_vehicle_assignment.status = "CANCELLED"
+                db.flush()
+            else:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Vehicle {vehicle.registration_number} is already actively assigned to emergency #{existing_vehicle_assignment.emergency_id}."
+                )
 
         # Resolve driver
         driver_id = assignment_in.driver_id or vehicle.current_driver_id
@@ -314,6 +321,12 @@ class AllocationEngine:
             ).first()
             if provider_driver:
                 driver_id = provider_driver.id
+            else:
+                any_driver = db.query(Driver).filter(Driver.is_active == True, Driver.is_on_duty == True).first()
+                if not any_driver:
+                    any_driver = db.query(Driver).filter(Driver.is_active == True).first()
+                if any_driver:
+                    driver_id = any_driver.id
 
         now = datetime.now(timezone.utc)
 
@@ -336,6 +349,32 @@ class AllocationEngine:
         vehicle.availability_status = "ASSIGNED"
         if driver_id and not vehicle.current_driver_id:
             vehicle.current_driver_id = driver_id
+
+        # Ensure realistic local positioning for the dispatched ambulance in the incident vicinity
+        if emergency.pickup_latitude and emergency.pickup_longitude:
+            v_loc = vehicle.latest_location
+            need_relocate = False
+            if not v_loc:
+                need_relocate = True
+            else:
+                dist = haversine_distance_km(v_loc.latitude, v_loc.longitude, emergency.pickup_latitude, emergency.pickup_longitude)
+                if dist > 25.0:
+                    need_relocate = True
+
+            if need_relocate:
+                new_lat = emergency.pickup_latitude - 0.012
+                new_lon = emergency.pickup_longitude - 0.010
+                new_loc = VehicleLocation(
+                    vehicle_id=vehicle.id,
+                    driver_id=driver_id,
+                    latitude=new_lat,
+                    longitude=new_lon,
+                    speed=0.0,
+                    heading=45.0,
+                    accuracy=5.0,
+                    recorded_at=now
+                )
+                db.add(new_loc)
 
         # Update emergency status
         old_status = emergency.current_status

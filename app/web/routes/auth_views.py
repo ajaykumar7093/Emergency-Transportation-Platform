@@ -14,6 +14,8 @@ router = APIRouter()
 
 
 @router.get("/login", response_class=HTMLResponse)
+@router.get("/signin", response_class=HTMLResponse)
+@router.get("/sign-in", response_class=HTMLResponse)
 def login_page(request: Request, user=Depends(get_web_user)):
     if user:
         if user.has_role("admin") or user.has_role("dispatcher"):
@@ -38,6 +40,8 @@ def login_page(request: Request, user=Depends(get_web_user)):
 
 
 @router.post("/login", response_class=HTMLResponse)
+@router.post("/signin", response_class=HTMLResponse)
+@router.post("/sign-in", response_class=HTMLResponse)
 def login_post(
     request: Request,
     response: Response,
@@ -96,6 +100,8 @@ def login_post(
 
 
 @router.get("/register", response_class=HTMLResponse)
+@router.get("/signup", response_class=HTMLResponse)
+@router.get("/sign-up", response_class=HTMLResponse)
 def register_page(request: Request, user=Depends(get_web_user)):
     if user:
         return RedirectResponse("/dashboard", status_code=status.HTTP_302_FOUND)
@@ -112,6 +118,8 @@ def register_page(request: Request, user=Depends(get_web_user)):
 
 
 @router.post("/register", response_class=HTMLResponse)
+@router.post("/signup", response_class=HTMLResponse)
+@router.post("/sign-up", response_class=HTMLResponse)
 def register_post(
     request: Request,
     email: str = Form(...),
@@ -177,6 +185,8 @@ def register_post(
 
 
 @router.get("/logout")
+@router.get("/signout")
+@router.get("/sign-out")
 def logout_view():
     res = RedirectResponse("/login", status_code=status.HTTP_302_FOUND)
     res.delete_cookie(key=settings.COOKIE_NAME)

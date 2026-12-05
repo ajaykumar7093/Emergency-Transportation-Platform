@@ -207,22 +207,36 @@
                         </div>
                     </div>
 
-                    <!-- Dispatch Action Buttons -->
-                    <div class="flex items-center gap-2 pt-2">
-                        <form action="/dispatch/emergencies/{{ top_emg.id }}/assign" method="POST" class="flex-1">
-                            <input type="hidden" name="vehicle_id" value="{{ rec_vehicle.id }}">
-                            <input type="hidden" name="is_override" value="false">
-                            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm hover:shadow transition-all flex items-center justify-center gap-2">
+                    <!-- Dispatch Action Buttons & Driver Selection -->
+                    <form action="/dispatch/emergencies/{{ top_emg.id }}/assign" method="POST" class="space-y-3 pt-2">
+                        <input type="hidden" name="vehicle_id" value="{{ rec_vehicle.id }}">
+                        <input type="hidden" name="is_override" value="false">
+                        
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                                Confirm Assigned Driver / Paramedic
+                            </label>
+                            <select name="driver_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 bg-white outline-none focus:border-sky-500">
+                                {% for d in drivers %}
+                                <option value="{{ d.id }}" {% if rec_vehicle and rec_vehicle.current_driver_id == d.id %}selected{% endif %}>
+                                    {{ d.user.full_name }} ({{ d.user.phone_number }}) &bull; {{ d.provider.organization_name }} {% if d.is_on_duty %}[On Duty]{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button type="submit" class="flex-1 py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm hover:shadow transition-all flex items-center justify-center gap-2">
                                 <span class="material-symbols-outlined text-lg">send</span>
-                                <span>Dispatch Ambulance Now</span>
+                                <span>Dispatch Ambulance &amp; Driver</span>
                             </button>
-                        </form>
-                        <button type="button" onclick="openOverrideModal({{ top_emg.id }}, {{ rec_vehicle.id }})"
-                            class="py-3 px-3.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all"
-                            title="Select a different ambulance manually">
-                            Override
-                        </button>
-                    </div>
+                            <button type="button" onclick="openOverrideModal({{ top_emg.id }}, {{ rec_vehicle.id }}, {{ rec_vehicle.current_driver_id or '' }})"
+                                class="py-3 px-3.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all"
+                                title="Select a different ambulance or driver manually">
+                                Override
+                            </button>
+                        </div>
+                    </form>
 
                 </div>
                 {% else %}
@@ -279,19 +293,39 @@
             
             <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
                 
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-sky-600 text-xl">map</span>
-                        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900">Live Dispatch Radar Map</h3>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900">AP &amp; Telangana Live Dispatch Radar Map</h3>
                     </div>
                     <div class="flex items-center gap-3 text-xs">
                         <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium">
-                            <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> Emergency Incident
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> Incident
                         </span>
                         <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium">
                             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Ambulance
                         </span>
                     </div>
+                </div>
+
+                <!-- Region Quick Focus Navigator -->
+                <div class="flex flex-wrap items-center gap-1.5 text-xs py-1 px-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Focus Hub:</span>
+                    <button type="button" onclick="focusRegion(16.8, 80.0, 7)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">All AP &amp; TS</button>
+                    <button type="button" onclick="focusRegion(17.42, 78.47, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Hyderabad</button>
+                    <button type="button" onclick="focusRegion(16.51, 80.65, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Vijayawada</button>
+                    <button type="button" onclick="focusRegion(17.71, 83.30, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Visakhapatnam</button>
+                    <button type="button" onclick="focusRegion(13.64, 79.42, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Tirupati</button>
+                    <button type="button" onclick="focusRegion(17.98, 79.59, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Warangal</button>
+                    <button type="button" onclick="focusRegion(16.30, 80.44, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Guntur</button>
+                    <button type="button" onclick="focusRegion(15.83, 78.04, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Kurnool</button>
+                    <button type="button" onclick="focusRegion(14.44, 79.99, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Nellore</button>
+                    <button type="button" onclick="focusRegion(17.00, 81.80, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Rajahmundry</button>
+                    <button type="button" onclick="focusRegion(18.67, 78.09, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Nizamabad</button>
+                    <button type="button" onclick="focusRegion(18.44, 79.13, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Karimnagar</button>
+                    <button type="button" onclick="focusRegion(17.25, 80.15, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Khammam</button>
+                    <button type="button" onclick="focusRegion(14.47, 78.82, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Kadapa</button>
+                    <button type="button" onclick="focusRegion(14.68, 77.60, 12)" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 transition-colors">Anantapur</button>
                 </div>
 
                 <!-- Leaflet Tactical Map Container -->
@@ -302,29 +336,50 @@
                 <!-- Receiving Hospitals Section -->
                 <div>
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-700 block mb-2.5">
-                        Emergency Receiving Hospitals
+                        Emergency Receiving Hospitals (AP &amp; Telangana Network)
                     </span>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
                             <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
-                                <span>City Central Hospital</span>
+                                <span>NIMS Hyderabad</span>
                                 <span class="text-emerald-600 text-[11px]">Ready</span>
                             </div>
-                            <span class="text-slate-500 text-[11px] block">4 ICU Beds Free</span>
+                            <span class="text-slate-500 text-[11px] block">8 ICU Beds &bull; Punjagutta</span>
                         </div>
                         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
                             <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
-                                <span>Apollo Emergency Care</span>
+                                <span>GGH Vijayawada</span>
                                 <span class="text-emerald-600 text-[11px]">Ready</span>
                             </div>
-                            <span class="text-slate-500 text-[11px] block">2 Trauma Beds Free</span>
+                            <span class="text-slate-500 text-[11px] block">10 Trauma Beds &bull; Benz Circle</span>
                         </div>
                         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
                             <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
-                                <span>Max Trauma Center</span>
-                                <span class="text-amber-600 text-[11px]">Busy</span>
+                                <span>KGH Visakhapatnam</span>
+                                <span class="text-emerald-600 text-[11px]">Ready</span>
                             </div>
-                            <span class="text-slate-500 text-[11px] block">Surge Protocol On</span>
+                            <span class="text-slate-500 text-[11px] block">6 Critical Beds &bull; Maharanipeta</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
+                                <span>AIIMS Mangalagiri</span>
+                                <span class="text-emerald-600 text-[11px]">Ready</span>
+                            </div>
+                            <span class="text-slate-500 text-[11px] block">Level 1 Trauma &bull; Amaravati</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
+                                <span>SVIMS Tirupati</span>
+                                <span class="text-emerald-600 text-[11px]">Ready</span>
+                            </div>
+                            <span class="text-slate-500 text-[11px] block">Cardiac Emergency &bull; Alipiri</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center justify-between font-bold text-slate-800 mb-1">
+                                <span>Osmania General Hospital</span>
+                                <span class="text-amber-600 text-[11px]">Surge</span>
+                            </div>
+                            <span class="text-slate-500 text-[11px] block">Active Receiving &bull; Afzal Gunj</span>
                         </div>
                     </div>
                 </div>
@@ -348,7 +403,7 @@
 </div>
 
 <!-- CLINICAL / MANUAL OVERRIDE MODAL -->
-<div id="clinical-override-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+<div id="clinical-override-modal" style="z-index: 99999 !important;" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
         <div class="flex items-center justify-between mb-4">
             <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -371,6 +426,18 @@
                 <select name="vehicle_id" id="override-vehicle-select" class="w-full p-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white outline-none">
                     {% for v in vehicles %}
                     <option value="{{ v.id }}">{{ v.registration_number }} - {{ v.make }} {{ v.model }} ({{ v.availability_status }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 uppercase mb-1">Assign Paramedic / Driver</label>
+                <select name="driver_id" id="override-driver-select" class="w-full p-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white outline-none">
+                    <option value="">-- Auto-Assign Vehicle's Dedicated Driver --</option>
+                    {% for d in drivers %}
+                    <option value="{{ d.id }}">
+                        {{ d.user.full_name }} ({{ d.user.phone_number }}) &bull; {{ d.provider.organization_name }} {% if d.is_on_duty %}[On Duty]{% endif %}
+                    </option>
                     {% endfor %}
                 </select>
             </div>
@@ -401,12 +468,21 @@
 
 {% block extra_scripts %}
 <script>
-function openOverrideModal(emergencyId, vehicleId) {
+function openOverrideModal(emergencyId, vehicleId, driverId) {
     const form = document.getElementById('override-form');
     form.action = `/dispatch/emergencies/${emergencyId}/assign`;
     const sel = document.getElementById('override-vehicle-select');
     if (sel && vehicleId) sel.value = vehicleId;
+    const dSel = document.getElementById('override-driver-select');
+    if (dSel && driverId) dSel.value = driverId;
     document.getElementById('clinical-override-modal').classList.remove('hidden');
+}
+
+let tacticalMap;
+function focusRegion(lat, lng, zoom) {
+    if (tacticalMap) {
+        tacticalMap.flyTo([lat, lng], zoom, { duration: 1.0 });
+    }
 }
 
 // Initialize Leaflet Tactical Dispatch Map
@@ -414,45 +490,57 @@ document.addEventListener("DOMContentLoaded", function () {
     const mapEl = document.getElementById("dispatch-map");
     if (!mapEl) return;
 
-    const defaultLat = 28.6328;
-    const defaultLng = 77.2197;
-    const map = L.map('dispatch-map').setView([defaultLat, defaultLng], 13);
+    // Default centered over Andhra Pradesh & Telangana
+    const defaultLat = 16.8;
+    const defaultLng = 80.0;
+    tacticalMap = L.map('dispatch-map').setView([defaultLat, defaultLng], 7);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
+    }).addTo(tacticalMap);
+
+    const markerGroup = L.featureGroup();
+
+    const incidentIcon = L.divIcon({
+        className: 'custom-incident-marker',
+        html: '<div style="background-color: #dc2626; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(220,38,38,0.6); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:16px;">emergency</span></div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+    });
+
+    const getVehicleIcon = function(color) {
+        return L.divIcon({
+            className: 'custom-vehicle-marker',
+            html: `<div style="background-color: ${color}; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:14px;">ambulance</span></div>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12]
+        });
+    };
 
     // Render Active Incidents
     {% for emg in active_emergencies %}
         {% if emg.pickup_latitude and emg.pickup_longitude %}
-        const incidentIcon = L.divIcon({
-            className: 'custom-incident-marker',
-            html: '<div style="background-color: #dc2626; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(220,38,38,0.6); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:16px;">emergency</span></div>',
-            iconSize: [28, 28],
-            iconAnchor: [14, 14]
-        });
-        L.marker([{{ emg.pickup_latitude }}, {{ emg.pickup_longitude }}], { icon: incidentIcon })
-            .addTo(map)
+        const incMarker{{ loop.index }} = L.marker([{{ emg.pickup_latitude }}, {{ emg.pickup_longitude }}], { icon: incidentIcon })
+            .addTo(tacticalMap)
             .bindPopup("<b>{{ emg.category.name }}</b><br>Priority: {{ emg.priority.code }}<br>{{ emg.pickup_address }}");
+        markerGroup.addLayer(incMarker{{ loop.index }});
         {% endif %}
     {% endfor %}
 
     // Render Vehicles
     {% for v in vehicles %}
         {% if v.current_latitude and v.current_longitude %}
-        const vColor = "{{ '#059669' if v.availability_status == 'AVAILABLE' else '#d97706' }}";
-        const vehicleIcon = L.divIcon({
-            className: 'custom-vehicle-marker',
-            html: `<div style="background-color: ${vColor}; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size:14px;">ambulance</span></div>`,
-            iconSize: [24, 24],
-            iconAnchor: [12, 12]
-        });
-        L.marker([{{ v.current_latitude }}, {{ v.current_longitude }}], { icon: vehicleIcon })
-            .addTo(map)
+        const vehMarker{{ loop.index }} = L.marker([{{ v.current_latitude }}, {{ v.current_longitude }}], { icon: getVehicleIcon("{{ '#059669' if v.availability_status == 'AVAILABLE' else '#d97706' }}") })
+            .addTo(tacticalMap)
             .bindPopup("<b>{{ v.registration_number }}</b><br>Type: {{ v.vehicle_type.code }}<br>Status: {{ v.availability_status }}");
+        markerGroup.addLayer(vehMarker{{ loop.index }});
         {% endif %}
     {% endfor %}
+
+    if (markerGroup.getLayers().length > 0) {
+        tacticalMap.fitBounds(markerGroup.getBounds().pad(0.08));
+    }
 
     // Live Clock
     setInterval(() => {

@@ -207,169 +207,299 @@ def seed_database(db: Session):
 
         provider = Provider(
             user_id=provider_user.id,
-            organization_name="Metro Life Care EMS Fleet",
-            license_number="EMS-LIC-2024-5541",
+            organization_name="AP & Telangana 108 Emergency Medical Network",
+            license_number="EMS-APTS-2024-5541",
             contact_email="provider@emergency.org",
             contact_phone="+91 9800000003",
-            address="45 Health City Boulevard, Emergency Response Zone 1",
+            address="AP & Telangana EMS Command Center, Begumpet, Hyderabad",
             verification_status="APPROVED",
             is_active=True
         )
         db.add(provider)
         db.flush()
+    else:
+        provider = db.query(Provider).filter_by(user_id=provider_user.id).first()
+        if not provider:
+            provider = Provider(
+                user_id=provider_user.id,
+                organization_name="AP & Telangana 108 Emergency Medical Network",
+                license_number="EMS-APTS-2024-5541",
+                contact_email="provider@emergency.org",
+                contact_phone="+91 9800000003",
+                address="AP & Telangana EMS Command Center, Begumpet, Hyderabad",
+                verification_status="APPROVED",
+                is_active=True
+            )
+            db.add(provider)
+            db.flush()
 
-        # Driver 1
-        driver_user1 = User(
-            email="driver1@emergency.org",
-            hashed_password=get_password_hash("Driver@123"),
-            full_name="Paramedic Rajesh Kumar",
-            phone_number="+91 9800000011",
-            is_active=True,
-            is_verified=True
-        )
-        driver_user1.roles.append(role_map["driver"])
-        db.add(driver_user1)
-        db.flush()
+    # 8. Seed Fleet across Andhra Pradesh and Telangana
+    now = datetime.now(timezone.utc)
+    
+    fleet_definitions = [
+        # --- Baseline Fleet (preserves unit test assertions for Bangalore) ---
+        {
+            "reg": "KA-01-EA-1001", "vin": "VIN98765432101", "make": "Force Motors", "model": "Traveller T2 ALS",
+            "year": 2023, "type": "ALS", "capacity": 2, "lat": 12.9716, "lon": 77.5946,
+            "driver_name": "Paramedic Rajesh Kumar", "driver_phone": "+91 9800000011", "driver_email": "driver1@emergency.org",
+            "driver_dl": "DL-KA-2021-009981", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "KA-01-EA-2002", "vin": "VIN98765432102", "make": "Tata Motors", "model": "Winger BLS",
+            "year": 2024, "type": "BLS", "capacity": 1, "lat": 12.9352, "lon": 77.6245,
+            "driver_name": "Paramedic Suresh Nair", "driver_phone": "+91 9800000012", "driver_email": "driver2@emergency.org",
+            "driver_dl": "DL-KA-2022-004412", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
+        {
+            "reg": "KA-01-EA-3003", "vin": "VIN98765432103", "make": "Mercedes-Benz", "model": "Sprinter 416 MICU",
+            "year": 2024, "type": "MICU", "capacity": 2, "lat": 12.9900, "lon": 77.5800,
+            "driver_name": None, "driver_phone": None, "driver_email": None,
+            "driver_dl": None, "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT", "INFUSION_PUMP", "PEDIATRIC_KIT"]
+        },
 
-        driver1 = Driver(
-            user_id=driver_user1.id,
-            provider_id=provider.id,
-            license_number="DL-KA-2021-009981",
-            license_expiry=date(2030, 12, 31),
-            is_on_duty=True,
-            is_active=True
-        )
-        db.add(driver1)
-        db.flush()
+        # --- Telangana State Fleet ---
+        {
+            "reg": "TS-09-EA-1001", "vin": "VIN-TS-HYD-1001", "make": "Force Motors", "model": "Gurkha LifeCare ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 17.4239, "lon": 78.4519,  # Banjara Hills / Punjagutta (NIMS Hub)
+            "driver_name": "Paramedic K. Venkat Reddy", "driver_phone": "+91 9440001001", "driver_email": "driver_ts_hyd1@emergency.org",
+            "driver_dl": "DL-TS-09-2020-001001", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "TS-09-EA-2002", "vin": "VIN-TS-HYD-2002", "make": "Tata Motors", "model": "Winger BLS High-Roof",
+            "year": 2024, "type": "BLS", "capacity": 1, "lat": 17.4401, "lon": 78.5034,  # Secunderabad (Gandhi Hospital Hub)
+            "driver_name": "Paramedic M. Srinivas Rao", "driver_phone": "+91 9440001002", "driver_email": "driver_ts_hyd2@emergency.org",
+            "driver_dl": "DL-TS-09-2021-002002", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
+        {
+            "reg": "TS-09-EA-3003", "vin": "VIN-TS-HYD-3003", "make": "Force Motors", "model": "Traveller MICU Critical Care",
+            "year": 2025, "type": "MICU", "capacity": 2, "lat": 17.4435, "lon": 78.3772,  # Gachibowli / HITEC City (AIG & Continental Hub)
+            "driver_name": "Paramedic P. Naveen Kumar", "driver_phone": "+91 9440001003", "driver_email": "driver_ts_hyd3@emergency.org",
+            "driver_dl": "DL-TS-09-2022-003003", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT", "INFUSION_PUMP", "PEDIATRIC_KIT"]
+        },
+        {
+            "reg": "TS-09-EA-4004", "vin": "VIN-TS-HYD-4004", "make": "Tata Motors", "model": "Winger ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 17.3705, "lon": 78.4789,  # Charminar / Afzal Gunj (Osmania Hospital Hub)
+            "driver_name": "Paramedic Mohammed Imran", "driver_phone": "+91 9440001004", "driver_email": "driver_ts_hyd4@emergency.org",
+            "driver_dl": "DL-TS-09-2022-004004", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "TS-03-EA-1101", "vin": "VIN-TS-WGL-1101", "make": "Force Motors", "model": "Traveller ALS",
+            "year": 2023, "type": "ALS", "capacity": 2, "lat": 17.9784, "lon": 79.5910,  # Warangal (MGM Hospital Hub)
+            "driver_name": "Paramedic G. Ramesh Goud", "driver_phone": "+91 9440001101", "driver_email": "driver_ts_wgl@emergency.org",
+            "driver_dl": "DL-TS-03-2021-001101", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "TS-16-EA-1201", "vin": "VIN-TS-NZB-1201", "make": "Tata Motors", "model": "Winger BLS",
+            "year": 2024, "type": "BLS", "capacity": 1, "lat": 18.6725, "lon": 78.0941,  # Nizamabad (GGH Nizamabad Hub)
+            "driver_name": "Paramedic Syed Asif", "driver_phone": "+91 9440001201", "driver_email": "driver_ts_nzb@emergency.org",
+            "driver_dl": "DL-TS-16-2022-001201", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
+        {
+            "reg": "TS-02-EA-1301", "vin": "VIN-TS-KRN-1301", "make": "Force Motors", "model": "Traveller ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 18.4386, "lon": 79.1288,  # Karimnagar (Collectorate / Civil Hospital)
+            "driver_name": "Paramedic B. Chandra Shekar", "driver_phone": "+91 9440001301", "driver_email": "driver_ts_krn@emergency.org",
+            "driver_dl": "DL-TS-02-2021-001301", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "TS-04-EA-1401", "vin": "VIN-TS-KHM-1401", "make": "Tata Motors", "model": "Winger BLS",
+            "year": 2023, "type": "BLS", "capacity": 1, "lat": 17.2473, "lon": 80.1514,  # Khammam (GGH Khammam Hub)
+            "driver_name": "Paramedic D. Venkatesh", "driver_phone": "+91 9440001401", "driver_email": "driver_ts_khm@emergency.org",
+            "driver_dl": "DL-TS-04-2022-001401", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
+        {
+            "reg": "TS-06-EA-1501", "vin": "VIN-TS-MBN-1501", "make": "Force Motors", "model": "Traveller ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 16.7488, "lon": 77.9865,  # Mahbubnagar (District Hospital)
+            "driver_name": "Paramedic V. Krishnaiah", "driver_phone": "+91 9440001501", "driver_email": "driver_ts_mbn@emergency.org",
+            "driver_dl": "DL-TS-06-2023-001501", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "TS-05-EA-1601", "vin": "VIN-TS-NLG-1601", "make": "Tata Motors", "model": "Winger BLS",
+            "year": 2023, "type": "BLS", "capacity": 1, "lat": 17.0575, "lon": 79.2684,  # Nalgonda (Collectorate / Govt Hospital)
+            "driver_name": "Paramedic T. Mallesh", "driver_phone": "+91 9440001601", "driver_email": "driver_ts_nlg@emergency.org",
+            "driver_dl": "DL-TS-05-2021-001601", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
 
-        # Driver 2
-        driver_user2 = User(
-            email="driver2@emergency.org",
-            hashed_password=get_password_hash("Driver@123"),
-            full_name="Paramedic Suresh Nair",
-            phone_number="+91 9800000012",
-            is_active=True,
-            is_verified=True
-        )
-        driver_user2.roles.append(role_map["driver"])
-        db.add(driver_user2)
-        db.flush()
+        # --- Andhra Pradesh State Fleet ---
+        {
+            "reg": "AP-16-EA-1001", "vin": "VIN-AP-BZA-1001", "make": "Force Motors", "model": "Traveller T2 ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 16.5062, "lon": 80.6480,  # Vijayawada (Benz Circle / Old GGH)
+            "driver_name": "Paramedic Ch. Venkata Rao", "driver_phone": "+91 9848001001", "driver_email": "driver_ap_bza1@emergency.org",
+            "driver_dl": "DL-AP-16-2020-001001", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "AP-16-EA-2002", "vin": "VIN-AP-BZA-2002", "make": "Tata Motors", "model": "Winger BLS",
+            "year": 2024, "type": "BLS", "capacity": 1, "lat": 16.5186, "lon": 80.6650,  # Vijayawada (Gunadala / New GGH)
+            "driver_name": "Paramedic K. Sambasiva Rao", "driver_phone": "+91 9848001002", "driver_email": "driver_ap_bza2@emergency.org",
+            "driver_dl": "DL-AP-16-2021-002002", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
+        {
+            "reg": "AP-16-EA-3003", "vin": "VIN-AP-AMR-3003", "make": "Mercedes-Benz", "model": "Sprinter 416 MICU",
+            "year": 2025, "type": "MICU", "capacity": 2, "lat": 16.4380, "lon": 80.5630,  # Amaravati / Mangalagiri (AIIMS Hub)
+            "driver_name": "Paramedic Y. Jagadeesh", "driver_phone": "+91 9848001003", "driver_email": "driver_ap_amr@emergency.org",
+            "driver_dl": "DL-AP-16-2023-003003", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT", "INFUSION_PUMP", "PEDIATRIC_KIT"]
+        },
+        {
+            "reg": "AP-31-EA-1001", "vin": "VIN-AP-VZG-1001", "make": "Force Motors", "model": "Traveller T2 ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 17.7058, "lon": 83.3045,  # Visakhapatnam (King George Hospital - KGH)
+            "driver_name": "Paramedic P. Rama Krishna", "driver_phone": "+91 9848002001", "driver_email": "driver_ap_vzg1@emergency.org",
+            "driver_dl": "DL-AP-31-2021-001001", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "AP-31-EA-2002", "vin": "VIN-AP-VZG-2002", "make": "Tata Motors", "model": "Winger BLS",
+            "year": 2024, "type": "BLS", "capacity": 1, "lat": 17.7423, "lon": 83.3371,  # Visakhapatnam (MVP Colony / Apollo Health City)
+            "driver_name": "Paramedic S. Appala Naidu", "driver_phone": "+91 9848002002", "driver_email": "driver_ap_vzg2@emergency.org",
+            "driver_dl": "DL-AP-31-2022-002002", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
+        {
+            "reg": "AP-31-EA-3003", "vin": "VIN-AP-VZG-3003", "make": "Force Motors", "model": "Traveller MICU",
+            "year": 2024, "type": "MICU", "capacity": 2, "lat": 17.6905, "lon": 83.2089,  # Visakhapatnam (Gajuwaka Steel Plant Trauma Hub)
+            "driver_name": "Paramedic G. Satish Kumar", "driver_phone": "+91 9848002003", "driver_email": "driver_ap_vzg3@emergency.org",
+            "driver_dl": "DL-AP-31-2023-003003", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT", "INFUSION_PUMP", "PEDIATRIC_KIT"]
+        },
+        {
+            "reg": "AP-39-EA-1001", "vin": "VIN-AP-TPT-1001", "make": "Force Motors", "model": "Traveller ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 13.6375, "lon": 79.4068,  # Tirupati (SVIMS / Alipiri)
+            "driver_name": "Paramedic K. Subrahmanyam Balaji", "driver_phone": "+91 9848003001", "driver_email": "driver_ap_tpt1@emergency.org",
+            "driver_dl": "DL-AP-39-2021-001001", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "AP-39-EA-2002", "vin": "VIN-AP-TPT-2002", "make": "Tata Motors", "model": "Winger BLS",
+            "year": 2023, "type": "BLS", "capacity": 1, "lat": 13.6335, "lon": 79.4400,  # Tirupati (Renigunta Road / Ruia Hospital)
+            "driver_name": "Paramedic M. Dhananjaya", "driver_phone": "+91 9848003002", "driver_email": "driver_ap_tpt2@emergency.org",
+            "driver_dl": "DL-AP-39-2022-002002", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
+        {
+            "reg": "AP-07-EA-1001", "vin": "VIN-AP-GNT-1001", "make": "Force Motors", "model": "Traveller ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 16.3007, "lon": 80.4428,  # Guntur (Brodipet / Guntur General Hospital)
+            "driver_name": "Paramedic N. Siva Kumar", "driver_phone": "+91 9848004001", "driver_email": "driver_ap_gnt@emergency.org",
+            "driver_dl": "DL-AP-07-2021-001001", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "AP-21-EA-1001", "vin": "VIN-AP-KNL-1001", "make": "Force Motors", "model": "Traveller ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 15.8281, "lon": 78.0373,  # Kurnool (Medical College / C-Camp)
+            "driver_name": "Paramedic B. Balaraju Naidu", "driver_phone": "+91 9848005001", "driver_email": "driver_ap_knl@emergency.org",
+            "driver_dl": "DL-AP-21-2022-001001", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "AP-26-EA-1001", "vin": "VIN-AP-NLR-1001", "make": "Tata Motors", "model": "Winger BLS",
+            "year": 2023, "type": "BLS", "capacity": 1, "lat": 14.4426, "lon": 79.9865,  # Nellore (ACSR Govt Hospital / Pogathota)
+            "driver_name": "Paramedic K. Prasad Reddy", "driver_phone": "+91 9848006001", "driver_email": "driver_ap_nlr@emergency.org",
+            "driver_dl": "DL-AP-26-2021-001001", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
+        {
+            "reg": "AP-05-EA-1001", "vin": "VIN-AP-RJY-1001", "make": "Force Motors", "model": "Traveller ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 17.0005, "lon": 81.8040,  # Rajahmundry (District Hospital / Kotipalli)
+            "driver_name": "Paramedic V. Satyanarayana", "driver_phone": "+91 9848007001", "driver_email": "driver_ap_rjy@emergency.org",
+            "driver_dl": "DL-AP-05-2022-001001", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        },
+        {
+            "reg": "AP-04-EA-1001", "vin": "VIN-AP-KKD-1001", "make": "Tata Motors", "model": "Winger BLS",
+            "year": 2024, "type": "BLS", "capacity": 1, "lat": 16.9891, "lon": 82.2475,  # Kakinada (Rangaraya Medical College GGH)
+            "driver_name": "Paramedic M. Srinivasa Rao", "driver_phone": "+91 9848008001", "driver_email": "driver_ap_kkd@emergency.org",
+            "driver_dl": "DL-AP-04-2023-001001", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
+        {
+            "reg": "AP-04-EA-2002", "vin": "VIN-AP-KDP-2002", "make": "Tata Motors", "model": "Winger BLS",
+            "year": 2023, "type": "BLS", "capacity": 1, "lat": 14.4673, "lon": 78.8242,  # Kadapa (RIMS Hospital / Seven Roads)
+            "driver_name": "Paramedic R. Ramanjaneyulu", "driver_phone": "+91 9848009001", "driver_email": "driver_ap_kdp@emergency.org",
+            "driver_dl": "DL-AP-04-2022-002002", "caps": ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]
+        },
+        {
+            "reg": "AP-02-EA-1001", "vin": "VIN-AP-ATP-1001", "make": "Force Motors", "model": "Traveller ALS",
+            "year": 2024, "type": "ALS", "capacity": 2, "lat": 14.6819, "lon": 77.6006,  # Anantapur (GGH Hub / Clock Tower)
+            "driver_name": "Paramedic P. Gangadhar", "driver_phone": "+91 9848010001", "driver_email": "driver_ap_atp@emergency.org",
+            "driver_dl": "DL-AP-02-2021-001001", "caps": ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]
+        }
+    ]
 
-        driver2 = Driver(
-            user_id=driver_user2.id,
-            provider_id=provider.id,
-            license_number="DL-KA-2022-004412",
-            license_expiry=date(2031, 8, 15),
-            is_on_duty=True,
-            is_active=True
-        )
-        db.add(driver2)
-        db.flush()
+    for item in fleet_definitions:
+        driver = None
+        if item["driver_email"]:
+            driver_user = db.query(User).filter_by(email=item["driver_email"]).first()
+            if not driver_user:
+                driver_user = User(
+                    email=item["driver_email"],
+                    hashed_password=get_password_hash("Driver@123"),
+                    full_name=item["driver_name"],
+                    phone_number=item["driver_phone"],
+                    is_active=True,
+                    is_verified=True
+                )
+                driver_user.roles.append(role_map["driver"])
+                db.add(driver_user)
+                db.flush()
 
-        # Seed Vehicles with real coordinates
-        now = datetime.now(timezone.utc)
-        
-        # Vehicle 1: ALS Ambulance
-        v1 = Vehicle(
-            provider_id=provider.id,
-            current_driver_id=driver1.id,
-            registration_number="KA-01-EA-1001",
-            vin="VIN98765432101",
-            make="Force Motors",
-            model="Traveller T2 ALS",
-            year=2023,
-            vehicle_type_id=type_map["ALS"].id,
-            passenger_capacity=2,
-            operational_status="ACTIVE",
-            availability_status="AVAILABLE",
-            approval_status="APPROVED",
-            is_active=True
-        )
-        for c in ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT"]:
-            v1.capabilities.append(cap_map[c])
-        db.add(v1)
-        db.flush()
+            driver = db.query(Driver).filter_by(user_id=driver_user.id).first()
+            if not driver:
+                driver = Driver(
+                    user_id=driver_user.id,
+                    provider_id=provider.id,
+                    license_number=item["driver_dl"],
+                    license_expiry=date(2032, 12, 31),
+                    is_on_duty=True,
+                    is_active=True
+                )
+                db.add(driver)
+                db.flush()
 
-        loc1 = VehicleLocation(
-            vehicle_id=v1.id,
-            driver_id=driver1.id,
-            latitude=12.9716,  # MG Road Bangalore
-            longitude=77.5946,
-            speed=0.0,
-            heading=90.0,
-            accuracy=5.0,
-            recorded_at=now,
-            is_stale=False
-        )
-        db.add(loc1)
+        veh = db.query(Vehicle).filter_by(registration_number=item["reg"]).first()
+        if not veh:
+            veh = Vehicle(
+                provider_id=provider.id,
+                current_driver_id=driver.id if driver else None,
+                registration_number=item["reg"],
+                vin=item["vin"],
+                make=item["make"],
+                model=item["model"],
+                year=item["year"],
+                vehicle_type_id=type_map[item["type"]].id,
+                passenger_capacity=item["capacity"],
+                operational_status="ACTIVE",
+                availability_status="AVAILABLE",
+                approval_status="APPROVED",
+                is_active=True
+            )
+            for c in item["caps"]:
+                if c in cap_map:
+                    veh.capabilities.append(cap_map[c])
+            db.add(veh)
+            db.flush()
 
-        # Vehicle 2: BLS Ambulance
-        v2 = Vehicle(
-            provider_id=provider.id,
-            current_driver_id=driver2.id,
-            registration_number="KA-01-EA-2002",
-            vin="VIN98765432102",
-            make="Tata Motors",
-            model="Winger BLS",
-            year=2024,
-            vehicle_type_id=type_map["BLS"].id,
-            passenger_capacity=1,
-            operational_status="ACTIVE",
-            availability_status="AVAILABLE",
-            approval_status="APPROVED",
-            is_active=True
-        )
-        for c in ["DEFIBRILLATOR", "OXYGEN", "STRETCHER", "SUCTION_UNIT", "SPINE_BOARD"]:
-            v2.capabilities.append(cap_map[c])
-        db.add(v2)
-        db.flush()
-
-        loc2 = VehicleLocation(
-            vehicle_id=v2.id,
-            driver_id=driver2.id,
-            latitude=12.9352,  # Koramangala Bangalore
-            longitude=77.6245,
-            speed=0.0,
-            heading=180.0,
-            accuracy=8.0,
-            recorded_at=now,
-            is_stale=False
-        )
-        db.add(loc2)
-
-        # Vehicle 3: MICU Critical Care
-        v3 = Vehicle(
-            provider_id=provider.id,
-            current_driver_id=None,
-            registration_number="KA-01-EA-3003",
-            vin="VIN98765432103",
-            make="Mercedes-Benz",
-            model="Sprinter 416 MICU",
-            year=2024,
-            vehicle_type_id=type_map["MICU"].id,
-            passenger_capacity=2,
-            operational_status="ACTIVE",
-            availability_status="AVAILABLE",
-            approval_status="APPROVED",
-            is_active=True
-        )
-        for c in ["VENTILATOR", "DEFIBRILLATOR", "OXYGEN", "ECG_MONITOR", "STRETCHER", "SUCTION_UNIT", "INFUSION_PUMP", "PEDIATRIC_KIT"]:
-            v3.capabilities.append(cap_map[c])
-        db.add(v3)
-        db.flush()
-
-        loc3 = VehicleLocation(
-            vehicle_id=v3.id,
-            driver_id=None,
-            latitude=12.9900,  # Malleshwaram Bangalore
-            longitude=77.5800,
-            speed=0.0,
-            heading=0.0,
-            accuracy=4.0,
-            recorded_at=now,
-            is_stale=False
-        )
-        db.add(loc3)
+            loc = VehicleLocation(
+                vehicle_id=veh.id,
+                driver_id=driver.id if driver else None,
+                latitude=item["lat"],
+                longitude=item["lon"],
+                speed=0.0,
+                heading=90.0,
+                accuracy=5.0,
+                recorded_at=now,
+                is_stale=False
+            )
+            db.add(loc)
+        else:
+            if driver and veh.availability_status == "AVAILABLE":
+                veh.current_driver_id = driver.id
+            # Refresh location timestamp to ensure no stale telemetry
+            loc = veh.latest_location
+            if loc:
+                loc.recorded_at = now
+                loc.is_stale = False
+                loc.latitude = item["lat"]
+                loc.longitude = item["lon"]
+            else:
+                loc = VehicleLocation(
+                    vehicle_id=veh.id,
+                    driver_id=driver.id if driver else None,
+                    latitude=item["lat"],
+                    longitude=item["lon"],
+                    speed=0.0,
+                    heading=90.0,
+                    accuracy=5.0,
+                    recorded_at=now,
+                    is_stale=False
+                )
+                db.add(loc)
 
     # Citizen / Emergency User
     citizen = db.query(User).filter_by(email="user@emergency.org").first()
@@ -388,7 +518,7 @@ def seed_database(db: Session):
 
         profile = UserProfile(
             user_id=citizen.id,
-            address="12 Palm Grove Avenue, Indiranagar, Bangalore",
+            address="Flat 402, Banjara Hills Road No. 12, Hyderabad, Telangana",
             emergency_contact_name="John Connor",
             emergency_contact_phone="+91 9876543211",
             blood_group="O+",

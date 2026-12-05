@@ -17,7 +17,7 @@
             'Rapid Dispatch System': 'వేగవంతమైన డిస్పాచ్ వ్యవస్థ',
             'Available 24/7 Nationwide': 'దేశవ్యాప్తంగా 24/7 అందుబాటులో ఉంది',
             'All Rights Reserved': 'సర్వ హక్కులు ప్రత్యేకించబడ్డాయి',
-            'Emergency Hotline:': 'అత్యవసర హెల్ప్‌లైన్:',
+            'Emergency Helpline:': 'అత్యవసర హెల్ప్‌లైన్:',
 
             // Navigation Links
             'Command Gateway': 'కమాండ్ గేట్‌వే',
@@ -165,7 +165,7 @@
             'Rapid Dispatch System': 'त्वरित प्रेषण प्रणाली',
             'Available 24/7 Nationwide': 'देशभर में 24/7 उपलब्ध',
             'All Rights Reserved': 'सर्वाधिकार सुरक्षित',
-            'Emergency Hotline:': 'आपातकालीन हेल्पलाइन:',
+            'Emergency Helpline:': 'आपातकालीन हेल्पलाइन:',
 
             // Navigation Links
             'Command Gateway': 'कमांड गेटवे',
@@ -313,7 +313,7 @@
             'Rapid Dispatch System': 'விரைவு அனுப்புதல் அமைப்பு',
             'Available 24/7 Nationwide': 'நாடு முழுவதும் 24/7 கிடைக்கும்',
             'All Rights Reserved': 'அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை',
-            'Emergency Hotline:': 'அவசர உதவி எண்:',
+            'Emergency Helpline:': 'அவசர உதவி எண்:',
 
             // Navigation Links
             'Command Gateway': 'கட்டளை நுழைவாயில்',

@@ -22,7 +22,7 @@ def get_analytics_overview(
 
 @router.get("/export/csv")
 def export_csv(
-    current_user: User = Depends(require_any_role(["admin", "dispatcher"])),
+    current_user: User = Depends(require_any_role(["admin", "dispatcher", "provider"])),
     db: Session = Depends(get_db)
 ):
     csv_content = analytics_service.export_emergencies_csv(db)

@@ -1,6 +1,6 @@
 from typing import Optional, List
 from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 
 
 class EmergencyPriorityResponse(BaseModel):
@@ -47,8 +47,19 @@ class EmergencyRequestCreate(BaseModel):
 
 
 class EmergencyStatusUpdate(BaseModel):
-    new_status: str  # e.g. SEARCHING_VEHICLES, VEHICLE_ASSIGNED, etc.
+    new_status: Optional[str] = None
+    status: Optional[str] = None
     notes: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def reconcile_status(cls, data):
+        if isinstance(data, dict):
+            if "status" in data and not data.get("new_status"):
+                data["new_status"] = data["status"]
+            elif "new_status" in data and not data.get("status"):
+                data["status"] = data["new_status"]
+        return data
 
 
 class EmergencyCancel(BaseModel):

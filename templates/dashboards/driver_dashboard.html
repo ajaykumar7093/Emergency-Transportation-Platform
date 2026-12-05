@@ -61,7 +61,7 @@
             <span id="beacon-status-text" class="font-bold text-slate-800">
                 {% if driver.is_on_duty %}Live GPS Telemetry Active{% else %}GPS Sensor Inactive (Off Duty){% endif %}
             </span>
-            <span class="text-slate-400 font-mono text-[11px]" id="beacon-live-coords">28.6328° N, 77.2197° E</span>
+            <span class="text-slate-400 font-mono text-[11px]" id="beacon-live-coords">{% if active_assignment and active_assignment.emergency %}{{ active_assignment.emergency.pickup_latitude }}° N, {{ active_assignment.emergency.pickup_longitude }}° E{% else %}17.4239° N, 78.4519° E{% endif %}</span>
         </div>
         <div class="flex items-center gap-2 text-slate-500 font-mono text-[11px]" id="cab-clock">
             IST --:--:--
@@ -73,6 +73,80 @@
     {% set emg = active_assignment.emergency %}
     {% set trip = active_assignment.trip %}
 
+    {% if active_assignment.status == 'PENDING' %}
+    <!-- FLASHING INCOMING DISPATCH MODAL -->
+    <div id="incomingDispatchAlert" style="z-index: 99999 !important;" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-4 border-red-500 space-y-5">
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto shadow-md">
+                    <span class="material-symbols-outlined text-4xl animate-pulse">e911_emergency</span>
+                </div>
+                <span class="inline-block px-3 py-1 rounded-full bg-red-600 text-white font-black text-xs uppercase tracking-widest animate-pulse">
+                    🚨 INCOMING EMERGENCY CALL
+                </span>
+                <h2 class="text-2xl font-black text-slate-900 mt-2">{{ emg.category.name }}</h2>
+                <p class="text-xs font-bold text-red-600 font-mono">PRIORITY: {{ emg.priority.code }} &bull; CODE #{{ emg.tracking_code }}</p>
+            </div>
+
+            <!-- Incident Details Box -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-2.5">
+                <div class="flex items-start gap-2">
+                    <span class="material-symbols-outlined text-red-600 text-base shrink-0 mt-0.5">location_on</span>
+                    <div>
+                        <span class="text-slate-400 block text-[10px] uppercase font-bold">Pickup Location:</span>
+                        <strong class="text-slate-800 text-sm leading-snug">{{ emg.pickup_address }}</strong>
+                    </div>
+                </div>
+                {% if emg.patient_condition %}
+                <div class="flex items-start gap-2 pt-1 border-t border-slate-100">
+                    <span class="material-symbols-outlined text-amber-600 text-base shrink-0 mt-0.5">medical_information</span>
+                    <div>
+                        <span class="text-slate-400 block text-[10px] uppercase font-bold">Patient Condition:</span>
+                        <span class="text-slate-800 font-semibold">{{ emg.patient_condition }}</span>
+                    </div>
+                </div>
+                {% endif %}
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-slate-600">
+                    <span>Caller: <strong>{{ emg.caller_name }}</strong></span>
+                    <span>Tel: <strong class="text-sky-700">{{ emg.caller_phone }}</strong></span>
+                </div>
+            </div>
+
+            <!-- Action Buttons: Accept / Decline -->
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button type="button" onclick="openDriverCancelModal('/driver/assignments/{{ active_assignment.id }}/respond')" class="w-full py-4 px-4 rounded-2xl border-2 border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined text-base">close</span>
+                    <span>Decline / Cancel Ride</span>
+                </button>
+                <form action="/driver/assignments/{{ active_assignment.id }}/respond" method="POST" class="w-full">
+                    <input type="hidden" name="action" value="accept">
+                    <button type="submit" class="w-full py-4 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-1.5 animate-pulse">
+                        <span class="material-symbols-outlined text-xl">check_circle</span>
+                        <span>ACCEPT RIDE</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Attention Banner -->
+    <div class="p-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md flex flex-col sm:flex-row items-center justify-between gap-4 animate-pulse">
+        <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-3xl">notification_important</span>
+            <div>
+                <h3 class="font-extrabold text-sm sm:text-base uppercase tracking-wide">🚨 Action Required: New Emergency Ride Assigned!</h3>
+                <p class="text-xs text-red-100">Review incident details below and click Accept Ride to begin navigation.</p>
+            </div>
+        </div>
+        <form action="/driver/assignments/{{ active_assignment.id }}/respond" method="POST" class="shrink-0 flex items-center gap-2">
+            <input type="hidden" name="action" value="accept">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-white text-red-600 font-black text-xs uppercase shadow hover:bg-red-50 transition-all">
+                Accept Call Now
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
     <!-- Touch-Friendly Step Progression Buttons -->
     <div class="bg-white rounded-2xl p-5 border-2 border-sky-500 shadow-sm space-y-4">
         
@@ -81,19 +155,36 @@
                 <span class="text-[10px] font-bold uppercase tracking-wider text-red-600 block">Active Assignment</span>
                 <h2 class="text-lg font-bold text-slate-900">{{ emg.category.name }} (#{{ emg.tracking_code }})</h2>
             </div>
-            <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 font-mono font-bold text-xs">
-                Status: {{ trip.status if trip else 'ASSIGNED' }}
-            </span>
+            <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 font-mono font-bold text-xs">
+                    Status: {{ active_assignment.status if active_assignment.status == 'PENDING' else (trip.status if trip else 'ACCEPTED') }}
+                </span>
+                <button type="button" onclick="openDriverCancelModal()" class="px-3 py-1.5 rounded-xl border border-red-300 text-red-600 hover:bg-red-50 text-xs font-bold flex items-center gap-1 transition-all" title="Cancel this ride">
+                    <span class="material-symbols-outlined text-xs">cancel</span>
+                    <span>Cancel Ride</span>
+                </button>
+            </div>
         </div>
 
         <!-- 6 Step Progression Row -->
+        {% set current_trip_id = (trip.id if (trip and trip.id) else (active_assignment.trip.id if (active_assignment and active_assignment.trip and active_assignment.trip.id) else active_assignment.id)) %}
         <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center text-xs">
             
-            <!-- Step 1: Acknowledged -->
+            <!-- Step 1: Acknowledged / Accept -->
+            {% if active_assignment.status == 'PENDING' %}
+            <form action="/driver/assignments/{{ active_assignment.id }}/respond" method="POST" class="w-full">
+                <input type="hidden" name="action" value="accept">
+                <button type="submit" class="w-full p-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black shadow-md animate-pulse">
+                    <span class="material-symbols-outlined block text-base mb-0.5">notification_important</span>
+                    <span>1. ACCEPT CALL</span>
+                </button>
+            </form>
+            {% else %}
             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
                 <span class="material-symbols-outlined block text-base mb-0.5">check_circle</span>
                 <span>1. Acknowledged</span>
             </div>
+            {% endif %}
 
             <!-- Step 2: En Route to Scene -->
             {% if trip and trip.status == 'EN_ROUTE_TO_PICKUP' %}
@@ -107,7 +198,8 @@
                 <span>2. Driven to Scene</span>
             </div>
             {% else %}
-            <form action="/driver/trip/{{ trip.id }}/advance" method="POST" class="w-full">
+            <form action="/driver/trip/{{ current_trip_id }}/advance" method="POST" class="w-full">
+                <input type="hidden" name="trip_id" value="{{ current_trip_id }}">
                 <input type="hidden" name="next_status" value="EN_ROUTE_TO_PICKUP">
                 <button type="submit" class="w-full p-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm transition-all">
                     <span>2. Start Driving</span>
@@ -127,7 +219,8 @@
                 <span>3. Arrived Scene</span>
             </div>
             {% elif trip and trip.status == 'EN_ROUTE_TO_PICKUP' %}
-            <form action="/driver/trip/{{ trip.id }}/advance" method="POST" class="w-full">
+            <form action="/driver/trip/{{ current_trip_id }}/advance" method="POST" class="w-full">
+                <input type="hidden" name="trip_id" value="{{ current_trip_id }}">
                 <input type="hidden" name="next_status" value="ARRIVED_AT_PICKUP">
                 <button type="submit" class="w-full p-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-sm transition-all">
                     <span>3. Arrived Scene</span>
@@ -151,7 +244,8 @@
                 <span>4. Patient Inside</span>
             </div>
             {% elif trip and trip.status == 'ARRIVED_AT_PICKUP' %}
-            <form action="/driver/trip/{{ trip.id }}/advance" method="POST" class="w-full">
+            <form action="/driver/trip/{{ current_trip_id }}/advance" method="POST" class="w-full">
+                <input type="hidden" name="trip_id" value="{{ current_trip_id }}">
                 <input type="hidden" name="next_status" value="PATIENT_ONBOARD">
                 <button type="submit" class="w-full p-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm transition-all">
                     <span>4. Patient Inside</span>
@@ -175,7 +269,8 @@
                 <span>5. Transit Done</span>
             </div>
             {% elif trip and trip.status == 'PATIENT_ONBOARD' %}
-            <form action="/driver/trip/{{ trip.id }}/advance" method="POST" class="w-full">
+            <form action="/driver/trip/{{ current_trip_id }}/advance" method="POST" class="w-full">
+                <input type="hidden" name="trip_id" value="{{ current_trip_id }}">
                 <input type="hidden" name="next_status" value="EN_ROUTE_TO_DESTINATION">
                 <button type="submit" class="w-full p-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm transition-all">
                     <span>5. Drive to ER</span>
@@ -189,7 +284,8 @@
 
             <!-- Step 6: Complete Mission -->
             {% if trip and trip.status == 'EN_ROUTE_TO_DESTINATION' %}
-            <form action="/driver/trip/{{ trip.id }}/advance" method="POST" class="w-full">
+            <form action="/driver/trip/{{ current_trip_id }}/advance" method="POST" class="w-full">
+                <input type="hidden" name="trip_id" value="{{ current_trip_id }}">
                 <input type="hidden" name="next_status" value="COMPLETED">
                 <button type="submit" class="w-full p-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition-all">
                     <span>6. Complete Trip</span>
@@ -221,8 +317,8 @@
                 </span>
                 <span class="text-slate-400">Turn-by-turn guidance</span>
             </div>
-            <div class="w-full h-[400px] rounded-xl overflow-hidden border border-slate-200 relative">
-                <div id="driver-map" class="w-full h-full" style="background: #e2e8f0;"></div>
+            <div class="w-full h-[400px] rounded-xl overflow-hidden border border-slate-200 relative z-0">
+                <div id="driver-map" class="w-full h-full" style="background: #e2e8f0; z-index: 1;"></div>
             </div>
         </div>
 
@@ -284,18 +380,180 @@
 
     </div>
 
-    {% else %}
-    <!-- Standby Empty State -->
-    <div class="bg-white rounded-3xl p-10 border border-slate-200 shadow-sm text-center space-y-3">
-        <div class="w-16 h-16 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center mx-auto">
-            <span class="material-symbols-outlined text-3xl">local_taxi</span>
-        </div>
-        <h3 class="text-lg font-bold text-slate-900">No Active Mission Assigned</h3>
-        <p class="text-xs text-slate-500 max-w-sm mx-auto">
-            Your ambulance is ready and on standby. New dispatch assignments will appear here with instant sound alerts.
-        </p>
-    </div>
     {% endif %}
+
+    <!-- UBER / OLA / RAPIDO STYLE: NEARBY EMERGENCY REQUESTS RADAR POOL -->
+    <div class="bg-white rounded-3xl p-6 border-2 border-slate-200 shadow-sm space-y-4">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-2xl animate-pulse">radar</span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">Nearby Emergency Requests Radar</h2>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800 animate-pulse">
+                            LIVE RADAR
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        Citizen emergency calls in your vicinity. Drivers can accept any available request nearby.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold font-mono">
+                    {{ nearby_requests | length }} Available Calls
+                </span>
+                <button type="button" onclick="location.reload()" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-all" title="Refresh nearby requests">
+                    <span class="material-symbols-outlined text-base">refresh</span>
+                </button>
+            </div>
+        </div>
+
+        {% if has_active_mission %}
+        <div class="p-6 rounded-2xl bg-sky-50 border border-sky-200 text-center space-y-2">
+            <span class="material-symbols-outlined text-sky-600 text-3xl">local_shipping</span>
+            <h3 class="text-sm font-bold text-slate-900">Active Ride In Progress</h3>
+            <p class="text-xs text-slate-600 max-w-md mx-auto">
+                You are currently assigned to an active emergency mission above. Complete or cancel your current ride before accepting another call from the radar.
+            </p>
+        </div>
+        {% elif nearby_requests and nearby_requests | length > 0 %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for req in nearby_requests %}
+            {% set e = req.emergency %}
+            <div class="rounded-2xl p-4 border {% if req.is_critical %}border-red-300 bg-red-50/40{% else %}border-slate-200 bg-white{% endif %} hover:shadow-md transition-all space-y-3 flex flex-col justify-between">
+                
+                <div class="space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider {% if req.is_critical %}bg-red-600 text-white{% else %}bg-amber-100 text-amber-800{% endif %}">
+                                {{ e.priority.code if e.priority else 'HIGH' }} &bull; {{ e.category.name if e.category else 'Emergency' }}
+                            </span>
+                            <span class="text-slate-400 font-mono text-[11px] block mt-1">#{{ e.tracking_code }}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-sky-100 text-sky-800 text-xs font-extrabold font-mono">
+                                <span class="material-symbols-outlined text-xs">near_me</span>
+                                {{ req.distance_km }} km
+                            </span>
+                            <span class="text-[10px] text-slate-400 block mt-0.5 font-medium">~{{ req.eta_minutes }} min ETA</span>
+                        </div>
+                    </div>
+
+                    {% if req.declined_by_me %}
+                    <div class="p-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-700 flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-sm text-slate-500">history</span>
+                        <span>Previously cancelled by you (still open in nearby radar)</span>
+                    </div>
+                    {% elif req.has_driver_cancelled %}
+                    <div class="p-2 rounded-xl bg-amber-100/70 border border-amber-300 text-[11px] text-amber-900 flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-sm text-amber-700">info</span>
+                        <span><strong>Re-broadcast:</strong> Previous driver reported delay</span>
+                    </div>
+                    {% endif %}
+
+                    <div class="space-y-1.5 text-xs text-slate-700">
+                        <div class="flex items-start gap-1.5">
+                            <span class="material-symbols-outlined text-red-600 text-sm shrink-0 mt-0.5">location_on</span>
+                            <strong class="leading-tight text-slate-900">{{ e.pickup_address }}</strong>
+                        </div>
+                        {% if e.patient_condition %}
+                        <div class="flex items-start gap-1.5 text-slate-600">
+                            <span class="material-symbols-outlined text-amber-600 text-sm shrink-0 mt-0.5">medical_information</span>
+                            <span>Condition: <span class="font-semibold text-slate-800">{{ e.patient_condition }}</span></span>
+                        </div>
+                        {% endif %}
+                        <div class="flex items-center justify-between text-slate-500 pt-1 border-t border-slate-100 text-[11px]">
+                            <span>Caller: <strong>{{ e.caller_name }}</strong></span>
+                            <span>{{ req.time_ago }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <form action="/driver/requests/{{ e.id }}/claim" method="POST" class="pt-1" onsubmit="const btn = this.querySelector('button[type=submit]'); if(btn){ btn.disabled=true; btn.classList.add('opacity-70'); }">
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-black text-xs shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 uppercase tracking-wide">
+                        <span class="material-symbols-outlined text-base">check_circle</span>
+                        <span>ACCEPT RIDE ({{ req.eta_minutes }}m ETA)</span>
+                    </button>
+                </form>
+
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <!-- Empty Radar Standby -->
+        <div class="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-3">
+            <div class="w-14 h-14 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center mx-auto shadow-sm">
+                <span class="material-symbols-outlined text-3xl animate-spin" style="animation-duration: 4s;">radar</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-800">Radar Scanning Active</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                No open emergency calls in your immediate vicinity right now. Your GPS location is broadcasting live to central dispatch. New emergency calls will pop up here in real time.
+            </p>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- DRIVER RIDE CANCELLATION MODAL (UBER / OLA / RAPIDO STYLE) -->
+    <div id="driverCancelModal" style="z-index: 999999 !important;" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 animate-scale-in">
+            <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+                <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-2xl">cancel</span>
+                </div>
+                <div>
+                    <h3 class="text-base font-black text-slate-900">Cancel Emergency Ride</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">The emergency call will immediately be re-broadcasted to other nearby drivers.</p>
+                </div>
+            </div>
+
+            <form id="driverCancelForm" action="{% if active_assignment %}/driver/assignments/{{ active_assignment.id }}/respond{% else %}/driver/trip/cancel{% endif %}" method="POST" class="space-y-4 text-xs">
+                <input type="hidden" name="action" value="reject">
+
+                <div class="space-y-1.5">
+                    <label class="font-bold text-slate-700 block uppercase tracking-wider text-[11px]">
+                        Select Cancellation Reason:
+                    </label>
+                    <select name="rejection_reason" id="driver-cancel-reason-select" onchange="toggleDriverOtherReason(this)" class="w-full p-3 rounded-xl border-2 border-slate-200 text-slate-800 font-medium bg-slate-50 outline-none focus:border-red-500 focus:bg-white text-xs">
+                        <option value="Heavy traffic / route gridlock / delay">Heavy traffic / route gridlock / delay</option>
+                        <option value="Ambulance mechanical breakdown / flat tire">Ambulance mechanical breakdown / flat tire</option>
+                        <option value="Patient / caller unreachable or wrong location">Patient / caller unreachable or wrong location</option>
+                        <option value="Medical equipment malfunction / oxygen depleted">Medical equipment malfunction / oxygen depleted</option>
+                        <option value="Driver medical emergency / sudden illness">Driver medical emergency / sudden illness</option>
+                        <option value="Patient refused transport on arrival">Patient refused transport on arrival</option>
+                        <option value="OTHER">Other Reason (Specify below)...</option>
+                    </select>
+                </div>
+
+                <div id="driver-other-reason-container" class="space-y-1.5 hidden">
+                    <label class="font-bold text-slate-700 block uppercase tracking-wider text-[11px]">
+                        Specify Reason Details:
+                    </label>
+                    <textarea name="custom_reason" id="driver-custom-reason" rows="2" placeholder="Explain reason for cancellation..." class="w-full p-3 rounded-xl border border-slate-300 text-slate-800 outline-none focus:border-red-500 text-xs"></textarea>
+                </div>
+
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] flex items-center gap-2">
+                    <span class="material-symbols-outlined text-base text-amber-600 shrink-0">info</span>
+                    <span>The citizen will be notified with this reason and central dispatch will reallocate another ambulance.</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button type="button" onclick="closeDriverCancelModal()" class="py-3 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold transition-all text-xs">
+                        Keep Ride
+                    </button>
+                    <button type="submit" class="py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold shadow-md hover:shadow-lg transition-all text-xs flex items-center justify-center gap-1.5">
+                        <span class="material-symbols-outlined text-sm">close</span>
+                        <span>Confirm Cancel</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- Past Trips History Table -->
     <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm text-xs">
@@ -322,30 +580,168 @@
 
 {% block extra_scripts %}
 <script>
+// Driver Ride Cancellation Modal Handlers (Uber / Ola / Rapido Style)
+function openDriverCancelModal(actionUrl) {
+    const modal = document.getElementById('driverCancelModal');
+    if (actionUrl) {
+        const form = document.getElementById('driverCancelForm');
+        if (form) form.action = actionUrl;
+    }
+    if (modal) {
+        modal.classList.remove('hidden');
+    }
+}
+
+function closeDriverCancelModal() {
+    const modal = document.getElementById('driverCancelModal');
+    if (modal) {
+        modal.classList.add('hidden');
+    }
+}
+
+function toggleDriverOtherReason(selectEl) {
+    const container = document.getElementById('driver-other-reason-container');
+    if (!container) return;
+    if (selectEl.value === 'OTHER') {
+        container.classList.remove('hidden');
+    } else {
+        container.classList.add('hidden');
+    }
+}
+
 document.addEventListener("DOMContentLoaded", function() {
+    {% if active_assignment and active_assignment.status == 'PENDING' %}
+    // Audio alert for incoming dispatch call (Web Audio API)
+    try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+            const ctx = new AudioContext();
+            function playBeep(freq, time, duration) {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.3, time);
+                gain.gain.exponentialRampToValueAtTime(0.01, time + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(time);
+                osc.stop(time + duration);
+            }
+            playBeep(880, ctx.currentTime, 0.25);
+            playBeep(1174, ctx.currentTime + 0.3, 0.4);
+        }
+    } catch (e) {
+        console.log("Audio alert skipped", e);
+    }
+    {% endif %}
+
     // Initialize Driver Leaflet Map
     const mapEl = document.getElementById("driver-map");
     if (mapEl) {
-        const map = L.map('driver-map').setView([28.6328, 77.2197], 14);
+        const pickupLat = {% if active_assignment and active_assignment.emergency %}{{ active_assignment.emergency.pickup_latitude }}{% else %}17.4239{% endif %};
+        const pickupLng = {% if active_assignment and active_assignment.emergency %}{{ active_assignment.emergency.pickup_longitude }}{% else %}78.4519{% endif %};
+        
+        const map = L.map('driver-map').setView([pickupLat, pickupLng], 14);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap'
+            attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
 
         {% if active_assignment and active_assignment.emergency %}
-            const pickupLat = {{ active_assignment.emergency.pickup_latitude }};
-            const pickupLng = {{ active_assignment.emergency.pickup_longitude }};
-            
+            // 1. Patient Pickup Pin
             const redIcon = L.divIcon({
                 className: 'custom-pickup-pin',
-                html: '<div style="background-color: #dc2626; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(220,38,38,0.6); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size: 16px;">pin_drop</span></div>',
-                iconSize: [28, 28],
-                iconAnchor: [14, 14]
+                html: '<div style="background-color: #dc2626; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(220,38,38,0.7); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size: 18px;">location_on</span></div>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
             });
+            const pickupMarker = L.marker([pickupLat, pickupLng], { icon: redIcon }).addTo(map)
+                .bindPopup("<b>Pickup: {{ active_assignment.emergency.pickup_address }}</b>");
 
-            L.marker([pickupLat, pickupLng], { icon: redIcon }).addTo(map)
-                .bindPopup("<b>Pickup: {{ active_assignment.emergency.pickup_address }}</b>").openPopup();
+            // 2. Driver / Ambulance Pin
+            const ambLat = pickupLat - 0.012;
+            const ambLng = pickupLng - 0.010;
+            const ambIcon = L.divIcon({
+                className: 'custom-driver-amb',
+                html: '<div style="background-color: #0284c7; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 12px rgba(2,132,199,0.8); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size: 20px;">ambulance</span></div>',
+                iconSize: [34, 34],
+                iconAnchor: [17, 17]
+            });
+            const ambMarker = L.marker([ambLat, ambLng], { icon: ambIcon }).addTo(map)
+                .bindPopup("<b>Your Ambulance</b><br>Station Depot");
+
+            // 3. Destination Hospital Pin
+            const hospLat = pickupLat + 0.018;
+            const hospLng = pickupLng + 0.015;
+            const hospIcon = L.divIcon({
+                className: 'custom-hosp-pin',
+                html: '<div style="background-color: #10b981; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(16,185,129,0.7); display: flex; align-items: center; justify-content: center; color: #fff;"><span class="material-symbols-outlined" style="font-size: 18px;">local_hospital</span></div>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            });
+            const hospMarker = L.marker([hospLat, hospLng], { icon: hospIcon }).addTo(map)
+                .bindPopup("<b>Destination Hospital</b><br>Emergency Trauma Center");
+
+            // Route directions polyline: Ambulance -> Pickup -> Hospital
+            const routePoints = [
+                [ambLat, ambLng],
+                [pickupLat - 0.005, pickupLng - 0.003],
+                [pickupLat, pickupLng],
+                [pickupLat + 0.008, pickupLng + 0.006],
+                [hospLat, hospLng]
+            ];
+            const routeLine = L.polyline(routePoints, {
+                color: '#0284c7',
+                weight: 4,
+                opacity: 0.85,
+                dashArray: '6, 8'
+            }).addTo(map);
+
+            map.fitBounds([[ambLat, ambLng], [pickupLat, pickupLng], [hospLat, hospLng]], { padding: [40, 40] });
         {% endif %}
     }
+
+    // Live polling: reload ONLY when assignment state genuinely changes (never reload repeatedly on the same PENDING alert!)
+    const currentAssignmentId = {{ active_assignment.id if active_assignment else 'null' }};
+    const currentAssignmentStatus = {{ ('"' ~ active_assignment.status ~ '"') | safe if active_assignment else 'null' }};
+    {% if not active_assignment or active_assignment.status == 'PENDING' %}
+    const standbyCheck = setInterval(async function() {
+        try {
+            const resp = await fetch('/driver/api/active-assignment', { cache: 'no-store' });
+            if (!resp.ok) return;
+            const data = await resp.json();
+
+            if (currentAssignmentId === null) {
+                // On standby: reload only when a NEW assignment targeted to this driver arrives
+                if (data.has_active && data.assignment_id) {
+                    clearInterval(standbyCheck);
+                    location.reload();
+                }
+            } else if (currentAssignmentStatus === 'PENDING') {
+                // Incoming call alert already displayed: reload ONLY if cancelled, taken by another driver, or already accepted elsewhere
+                const stillSamePending = data.has_active && data.assignment_id === currentAssignmentId && data.status === 'PENDING';
+                if (!stillSamePending) {
+                    clearInterval(standbyCheck);
+                    location.reload();
+                }
+            }
+        } catch (err) {
+            console.error("Standby check error", err);
+        }
+    }, 3000);
+    {% endif %}
+
+    // Guard accept/respond forms against accidental double submissions
+    document.querySelectorAll('form[action*="/respond"], form[action*="/claim"], form[action*="/advance"], form[action*="/cancel"]').forEach(function(form) {
+        form.addEventListener('submit', function() {
+            const btns = form.querySelectorAll('button[type="submit"]');
+            btns.forEach(function(b) {
+                if (b.dataset.submitted === '1') return;
+                b.dataset.submitted = '1';
+                setTimeout(function() { b.disabled = true; b.classList.add('opacity-70'); }, 0);
+            });
+        });
+    });
 
     // Cab Live Clock
     setInterval(() => {
